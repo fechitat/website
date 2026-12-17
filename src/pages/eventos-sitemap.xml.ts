@@ -1,5 +1,6 @@
 import type { APIRoute } from 'astro';
 import { getEventosSitemap } from '../lib/sanityQueries';
+import { getActivitySitemap, usesDigitalActivities } from '../lib/activities';
 
 export const prerender = false;
 
@@ -11,7 +12,8 @@ export const prerender = false;
  * @throws Error si Sanity no puede recuperar los eventos; evita publicar un sitemap incompleto.
  */
 export const GET: APIRoute = async ({ site }) => {
-  const eventos = await getEventosSitemap();
+  const eventos = await (usesDigitalActivities() ? getActivitySitemap() : getEventosSitemap()).catch(() => null);
+  if (!eventos) return new Response(null, { status: 503, headers: { 'Cache-Control': 'no-store' } });
   const base = site ?? new URL('https://fechitat.vercel.app');
   const rutas = eventos.map(({ slug, updatedAt }) => {
     const url = new URL(`/eventos/${encodeURIComponent(slug)}/`, base);
@@ -22,7 +24,7 @@ export const GET: APIRoute = async ({ site }) => {
   return new Response(xml, {
     headers: {
       'Content-Type': 'application/xml; charset=utf-8',
-      'Cache-Control': 'public, s-maxage=3600, stale-while-revalidate=86400',
+      'Cache-Control': 'no-store',
     },
   });
 };

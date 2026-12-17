@@ -5,15 +5,25 @@ import UIcon from '../../components/icons/UIcon.astro';
 import Button from '../../components/ui/Button.astro';
 import { getEventoBySlug } from '../../lib/sanityQueries';
 import { urlFor } from '../../lib/sanity';
+import ActivityDetail from '../../components/ActivityDetail.astro';
+import { getActivity, usesDigitalActivities } from '../../lib/activities';
 
-const slug = Astro.params.slug;
-const evento = slug ? await getEventoBySlug(slug) : null;
-
-if (!evento) {
-  return Astro.redirect('/eventos');
+Astro.response.headers.set('Cache-Control', 'no-store');
+const slug = Astro.params.slug ?? '';
+const integrated = usesDigitalActivities();
+const activity = integrated ? await getActivity(slug).catch((cause: unknown) => {
+  console.error('No se pudo consultar la actividad.', cause instanceof Error ? cause.name : 'Error');
+  return undefined;
+}) : null;
+if (activity === undefined) return Astro.rewrite('/no-disponible');
+const evento = !integrated && slug ? await getEventoBySlug(slug) : null;
+if (!activity && !evento) {
+  Astro.response.status = 404;
+  return Astro.rewrite('/404');
 }
+if (activity && activity.slug !== slug) return Astro.redirect(`/eventos/${activity.slug}`, 301);
 
-const fotos = evento.galeria ?? [];
+const fotos = evento?.galeria ?? [];
 const fotosConUrl = fotos.map((foto, indice) => ({
   alt: foto.alt || `${evento.titulo} — foto ${indice + 1}`,
   miniatura: urlFor(foto).width(480).height(480).fit('crop').auto('format').quality(75).url(),
@@ -30,13 +40,13 @@ const labelTipo = (tipo?: string | null) => {
   return 'Otro';
 };
 
-const fecha = new Date(evento.fecha).toLocaleDateString('es-CL', {
+const fecha = evento && new Date(evento.fecha).toLocaleDateString('es-CL', {
   day: 'numeric',
   month: 'long',
   year: 'numeric',
 });
-const imagenUrl = evento.flyer ? urlFor(evento.flyer).width(1200).url() : undefined;
-const jsonLdEvento = {
+const imagenUrl = evento?.flyer ? urlFor(evento.flyer).width(1200).url() : undefined;
+const jsonLdEvento = evento ? {
   '@context': 'https://schema.org',
   '@type': 'Event',
   name: evento.titulo,
@@ -58,9 +68,10 @@ const jsonLdEvento = {
       }
     : {}),
   organizer: { '@type': 'SportsOrganization', name: 'FECHITAT', url: 'https://fechitat-website.vercel.app' },
-};
+} : undefined;
 ---
 
+{activity ? <ActivityDetail activity={activity} /> : evento && (
 <BaseLayout
   title={`${evento.titulo} — Eventos`}
   description={evento.descripcion ?? `${evento.titulo}: fecha, lugar y detalles del evento de FECHITAT.`}
@@ -239,3 +250,4 @@ const jsonLdEvento = {
     }
   </script>
 </BaseLayout>
+)}

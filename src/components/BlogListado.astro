@@ -2,15 +2,22 @@
 import NoticiaCard from './NoticiaCard.astro';
 import UIcon from './icons/UIcon.astro';
 import type { PublicBlogPost } from '../lib/blog';
+import EditorialFilterForm from './EditorialFilters.astro';
+import type { DigitalCategory } from '../lib/digital-contracts';
+import { editorialSearch, type EditorialFilters } from '../lib/editorial';
 
 interface Props {
   posts: PublicBlogPost[];
   actual: number;
   totalPaginas: number;
+  filters?: EditorialFilters;
+  categories?: DigitalCategory[];
+  isUnavailable?: boolean;
 }
 
-const { posts, actual, totalPaginas } = Astro.props;
-const hrefPagina = (pagina: number): string => pagina <= 1 ? '/blog' : `/blog/pagina/${pagina}`;
+const { posts, actual, totalPaginas, filters, categories = [], isUnavailable = false } = Astro.props;
+const query = filters && editorialSearch(filters).toString();
+const hrefPagina = (pagina: number): string => `${pagina <= 1 ? '/blog' : `/blog/pagina/${pagina}`}${query ? `?${query}` : ''}`;
 
 // Extraer categorías únicas presentes en los posts
 const nombresCategorias: Record<string, string> = {
@@ -32,7 +39,7 @@ const categoriasPresentes = [
 
 <section class="bg-white py-8 md:py-12" id="seccion-blog">
   <div class="mx-auto w-full max-w-7xl px-5 md:px-8">
-    <!-- Barra de búsqueda y filtros temáticos para el Blog -->
+    {filters ? <EditorialFilterForm filters={filters} categories={categories} /> : (
     <div class="mb-8 flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-line pb-6">
       <div class="w-full md:max-w-md">
         <label for="buscar-blog" class="sr-only">Buscar artículos y noticias</label>
@@ -70,9 +77,11 @@ const categoriasPresentes = [
           </button>
         ))}
       </nav>
-    </div>
+    </div>)}
 
-    {posts.length > 0 ? (
+    {isUnavailable ? (
+      <p class="rounded-xl border border-line bg-paper p-5" role="status">Por ahora no podemos mostrar las publicaciones. Inténtalo en unos minutos.</p>
+    ) : posts.length > 0 ? (
       <>
         <ul id="lista-noticias" class="grid grid-cols-1 gap-5 md:grid-cols-2 md:gap-6 lg:grid-cols-3">
           {posts.filter((post) => post.slug?.current).map((post) => {
@@ -106,8 +115,8 @@ const categoriasPresentes = [
       </>
     ) : (
       <div class="border border-dashed border-itf-blue-border bg-itf-blue-light p-8 text-center rounded-xl">
-        <h2 class="text-2xl font-bold">Todavía no hay noticias</h2>
-        <p class="mt-2 text-text-soft">Las publicaciones del blog aparecerán aquí.</p>
+        <h2 class="text-2xl font-bold">No hay publicaciones para mostrar</h2>
+        <p class="mt-2 text-text-soft">{query ? 'Prueba ajustando los filtros.' : 'Las nuevas publicaciones aparecerán aquí.'}</p>
       </div>
     )}
 
@@ -124,6 +133,8 @@ const categoriasPresentes = [
 <script is:inline>
   function setupBlogFilters() {
     const searchInput = document.getElementById('buscar-blog');
+    if (!searchInput || searchInput.dataset.ready) return;
+    searchInput.dataset.ready = 'true';
     const items = [...document.querySelectorAll('[data-noticia-item]')];
     const categoryBtns = [...document.querySelectorAll('[data-blog-filtro]')];
     const noResults = document.getElementById('blog-sin-resultados');
@@ -139,7 +150,7 @@ const categoriasPresentes = [
         const itemCategories = item.dataset.categorias || '';
 
         const matchesQuery = !query || itemSearch.includes(query);
-        const matchesCategory = !activeCategory || itemCategories.includes(activeCategory);
+        const matchesCategory = !activeCategory || itemCategories.split(',').includes(activeCategory);
         const visible = matchesQuery && matchesCategory;
 
         item.hidden = !visible;

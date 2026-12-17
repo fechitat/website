@@ -1,0 +1,56 @@
+---
+import ActivityCard from './ActivityCard.astro';
+import { ACTIVITY_TYPES, type DigitalActivity } from '../lib/digital-contracts';
+import type { ActivityFilters } from '../lib/activities';
+
+interface Props { events: DigitalActivity[]; filters: ActivityFilters; next: string | null; isUnavailable: boolean }
+const { events, filters, next, isUnavailable } = Astro.props;
+const past = filters.direction === 'desc';
+const field = 'w-full min-h-11 rounded-md border border-line bg-white px-3 text-sm';
+const months = new Map<string, DigitalActivity[]>();
+for (const item of events) {
+  const month = item.startDate.slice(0, 7);
+  const group = months.get(month) ?? [];
+  group.push(item);
+  months.set(month, group);
+}
+const monthLabel = new Intl.DateTimeFormat('es-CL', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+const nextParams = new URLSearchParams({ periodo: past ? 'pasadas' : 'proximas' });
+for (const field of ['kind', 'from', 'to'] as const) if (filters[field]) nextParams.set(field, filters[field]);
+if (next) nextParams.set('after', next);
+---
+<section class="mx-auto max-w-7xl px-5 py-9 md:px-7 md:py-14" aria-labelledby="agenda-titulo">
+  <nav class="mb-6 flex flex-wrap gap-3" aria-label="Período de actividades">
+    <a href="/eventos" aria-current={!past ? 'page' : undefined} class:list={['rounded-full border px-4 py-2 font-semibold text-sm', !past ? 'bg-ink text-white' : 'border-line text-blue']}>Próximas actividades</a>
+    <a href="/eventos?periodo=pasadas" aria-current={past ? 'page' : undefined} class:list={['rounded-full border px-4 py-2 font-semibold text-sm', past ? 'bg-ink text-white' : 'border-line text-blue']}>Historial</a>
+  </nav>
+  <h2 id="agenda-titulo" class="mb-4 text-2xl font-bold">{past ? 'Historial de actividades' : 'Calendario institucional'}</h2>
+  <form action="/eventos" method="get" aria-label="Filtros del calendario" class="mb-8 grid gap-3 rounded-xl border border-line bg-paper p-4 sm:grid-cols-2 lg:grid-cols-4 lg:items-end">
+    <input type="hidden" name="periodo" value={past ? 'pasadas' : 'proximas'} />
+    <label class="grid gap-1 text-sm font-semibold">Tipo de actividad
+      <select name="kind" class={field}>
+        <option value="">Todos los tipos</option>
+        {Object.entries(ACTIVITY_TYPES).map(([value, label]) => <option value={value} selected={value === filters.kind}>{label}</option>)}
+      </select>
+    </label>
+    <label class="grid gap-1 text-sm font-semibold">Desde<input type="date" name="from" value={filters.from} class={field} /></label>
+    <label class="grid gap-1 text-sm font-semibold">Hasta<input type="date" name="to" value={filters.to} class={field} /></label>
+    <div class="flex flex-wrap items-center gap-3 text-sm">
+      <button type="submit" class="min-h-11 rounded-md bg-ink px-4 font-semibold text-white">Aplicar filtros</button>
+      <a class="text-blue underline underline-offset-2" href={past ? '/eventos?periodo=pasadas' : '/eventos'}>Limpiar</a>
+    </div>
+  </form>
+  {events.length === 0 ? (
+    <p class="rounded-xl border border-line bg-paper p-5" role="status">{isUnavailable
+      ? 'No podemos mostrar el calendario ahora. Inténtalo en unos minutos.'
+      : 'No hay actividades para este período. Prueba cambiando las fechas o el tipo de actividad.'}</p>
+  ) : [...months].map(([month, activities]) => (
+    <section class="mb-8" aria-label={monthLabel.format(new Date(`${month}-01T00:00:00Z`))}>
+      <h3 class="mb-4 border-b border-line pb-2 text-base font-semibold capitalize text-text-soft">{monthLabel.format(new Date(`${month}-01T00:00:00Z`))}</h3>
+      <ul class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {activities.map((activity) => <li><ActivityCard activity={activity} /></li>)}
+      </ul>
+    </section>
+  ))}
+  {next && <a href={`/eventos?${nextParams}`} class="inline-flex min-h-11 items-center rounded-md border border-blue px-4 text-sm font-bold text-blue">Más actividades <span class="ml-2" aria-hidden="true">→</span></a>}
+</section>

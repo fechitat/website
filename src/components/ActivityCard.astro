@@ -1,0 +1,33 @@
+---
+import EventBadge from './EventBadge.astro';
+import { activityDateLabel, activityStatusLabel, activityTypeLabel } from '../lib/activities';
+import type { DigitalActivity } from '../lib/digital-contracts';
+
+interface Props { activity: DigitalActivity; showImage?: boolean }
+const { activity, showImage = true } = Astro.props;
+const href = `/eventos/${activity.slug}`;
+const month = new Intl.DateTimeFormat('es-CL', { month: 'short', timeZone: 'UTC' }).format(new Date(`${activity.startDate}T00:00:00Z`));
+const place = [activity.venue ?? activity.location, activity.city].filter(Boolean).join(' · ');
+---
+<article class="h-full overflow-hidden rounded-xl border border-line bg-white shadow-xs">
+  {showImage && activity.image && <img src={activity.image} alt="" width="480" height="270" class="aspect-video w-full object-cover" loading="lazy" decoding="async" />}
+  <div class="flex gap-3 p-4 md:gap-4 md:p-5">
+    <div class="shrink-0" aria-hidden="true"><EventBadge mes={month.toUpperCase()} dia={activity.startDate.slice(-2)} /></div>
+    <div class="min-w-0">
+      <div class="mb-2 flex flex-wrap items-center gap-2 text-xs font-semibold">
+        <span class="text-text-soft">{activityTypeLabel(activity.kind)}</span>
+        {activity.state !== 'planned' && (
+          <span class:list={['rounded-full px-2 py-0.5', activity.state === 'cancelled' ? 'bg-red-50 text-red-800' : 'bg-slate-100 text-slate-800']}>
+            {activityStatusLabel(activity.state)}
+          </span>
+        )}
+      </div>
+      <h3 class="text-base font-bold leading-snug text-ink md:text-lg"><a href={href} class="hover:text-blue hover:underline">{activity.title}</a></h3>
+      <p class="mt-2 text-sm text-text-soft">
+        <time datetime={activity.startDate}>{activityDateLabel(activity.startDate)}</time>
+        {activity.endDate !== activity.startDate && <> – <time datetime={activity.endDate}>{activityDateLabel(activity.endDate)}</time></>}
+      </p>
+      {place && <p class="mt-1 text-sm text-text-soft">{place}</p>}
+    </div>
+  </div>
+</article>

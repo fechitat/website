@@ -1,5 +1,5 @@
 import type { APIRoute } from 'astro';
-import { getAllBlogPosts } from '../lib/blog';
+import { getEditorialSitemap } from '../lib/editorial';
 
 export const prerender = false;
 
@@ -10,7 +10,8 @@ export const prerender = false;
  * @throws Error si el proveedor editorial no puede devolver el inventario completo.
  */
 export const GET: APIRoute = async ({ site }) => {
-  const posts = await getAllBlogPosts();
+  const posts = await getEditorialSitemap().catch(() => null);
+  if (!posts) return new Response(null, { status: 503, headers: { 'Cache-Control': 'no-store' } });
   const base = site ?? new URL('https://fechitat-website.vercel.app');
   const indice = new URL('/blog', base);
   const paths = [`<url><loc>${indice.href}</loc></url>`];
@@ -25,7 +26,7 @@ export const GET: APIRoute = async ({ site }) => {
   return new Response(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${paths.join('')}</urlset>`, {
     headers: {
       'Content-Type': 'application/xml; charset=utf-8',
-      'Cache-Control': 'public, s-maxage=3600, stale-while-revalidate=86400',
+      'Cache-Control': 'no-store',
     },
   });
 };

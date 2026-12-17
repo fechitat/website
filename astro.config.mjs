@@ -1,5 +1,5 @@
 // @ts-check
-import { defineConfig } from 'astro/config';
+import { defineConfig, envField } from 'astro/config';
 import tailwindcss from '@tailwindcss/vite';
 import vercel from '@astrojs/vercel';
 import sitemap from '@astrojs/sitemap';
@@ -9,8 +9,19 @@ export default defineConfig({
   site: 'https://fechitat-website.vercel.app',
   output: 'server',
   adapter: vercel({
-    isr: true,
+    isr: {
+      // Las páginas de Digital respetan la caducidad del cliente, no una copia de HTML en Vercel.
+      exclude: ['/', '/no-disponible', '/blog-sitemap.xml', '/eventos-sitemap.xml',
+        '/api/eventos-pasados.json', /^\/(?:blog|eventos|federacion|escuelas)(?:\/|$)/],
+    },
   }),
+  env: {
+    schema: {
+      CORE_API_ORIGIN: envField.string({ context: 'server', access: 'secret', optional: true }),
+      CORE_WEBSITE_TOKEN: envField.string({ context: 'server', access: 'secret', optional: true }),
+      CORE_WEBSITE_SCOPES: envField.string({ context: 'server', access: 'secret', optional: true }),
+    },
+  },
   prefetch: {
     prefetchAll: true,
     defaultStrategy: 'viewport',
@@ -28,7 +39,7 @@ export default defineConfig({
   },
   integrations: [
     sitemap({
-      customSitemaps: ['https://fechitat-website.vercel.app/blog-sitemap.xml'],
+      customSitemaps: ['https://fechitat-website.vercel.app/blog-sitemap.xml', 'https://fechitat-website.vercel.app/eventos-sitemap.xml'],
       filter: (page) =>
         ![
           '/federacion/documentos', '/recursos/formacion', '/recursos/herramientas',

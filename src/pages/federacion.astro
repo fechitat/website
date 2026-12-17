@@ -11,21 +11,29 @@ import {
 } from '../lib/sanityQueries';
 import { formatPersonFullName, formatSpanishOrdinal } from '../lib/honorifics';
 import { urlFor } from '../lib/sanity';
+import { digital } from '../lib/digital';
+import { parseGroups } from '../lib/digital-contracts';
+import InstitutionalGroup from '../components/InstitutionalGroup.astro';
 
-export const prerender = true;
-export const revalidate = 3600;
+export const prerender = false;
+Astro.response.headers.set('Cache-Control', 'no-store');
 
 const titulo = 'Sobre FECHITAT — Federación de Taekwon-Do ITF';
 const descripcion =
   'Conoce FECHITAT, la federación chilena de Taekwon-Do ITF: historia, directiva, comisiones, campeones y afiliación oficial.';
 
-// Obtener datos normalizados de Sanity
-const [boardDoc, comisionesList, campeones, hitosRaw] = await Promise.all([
-  getDirectorioOficial(),
-  getComisionesTrabajo(),
-  getCampeones(),
-  getHitosHistoricos(),
+const hasDigitalGroups = digital.isEnabled('institutional');
+const [boardDoc, comisionesList, campeones, hitosRaw, groups] = await Promise.all([
+  hasDigitalGroups ? null : getDirectorioOficial().catch(() => null),
+  hasDigitalGroups ? [] : getComisionesTrabajo().catch(() => []),
+  getCampeones().catch(() => []),
+  getHitosHistoricos().catch(() => []),
+  digital.request({ scope: 'institutional', path: '/v1/public/institutional-groups', parse: parseGroups }),
 ]);
+const board = groups.data?.find((group) => group.type === 'board');
+const ethics = groups.data?.find((group) => group.slug === 'comite-de-etica');
+const commissions = groups.data?.filter((group) => group !== ethics && ['commission', 'subcommission', 'project', 'other'].includes(group.type)) ?? [];
+if (hasDigitalGroups && groups.status !== 'available') console.warn('Estructura institucional:', groups.status);
 
 const directivos = (boardDoc?.members || []).map((m) => {
   const p = m.person;
@@ -108,7 +116,38 @@ Reunimos a escuelas e instructores para fortalecer la formación, organizar encu
     </section>
   )}
 
-  <!-- Directorio -->
+  {hasDigitalGroups && (
+    <section id="directivos" class="py-12 md:py-16 bg-white">
+      <div class="max-w-7xl mx-auto px-5 md:px-7">
+        <h2 class="mb-4 text-2xl sm:text-3xl font-bold text-slate-900">Directorio Oficial</h2>
+        <p class="mb-5 max-w-2xl text-sm text-slate-600 md:text-base">Conoce a las personas que integran la directiva de FECHITAT y sus funciones vigentes.</p>
+        {board ? <InstitutionalGroup group={board} variant="board" /> : <p class="text-sm text-text-soft">La información de la directiva no está disponible en este momento.</p>}
+      </div>
+    </section>
+  )}
+
+  {ethics && (
+    <section id="comite-de-etica" class="border-t border-line bg-paper py-12 md:py-16">
+      <div class="max-w-7xl mx-auto px-5 md:px-7">
+        <h2 class="mb-4 text-2xl font-bold text-ink">Comité de Ética</h2>
+        <p class="mb-5 max-w-2xl text-sm text-text-soft md:text-base">Integrantes vigentes y referencias institucionales.</p>
+        <InstitutionalGroup group={ethics} variant="board" />
+        <Button href="/recursos/documentos-oficiales" variant="secondary" size="sm" class="mt-5">Consultar documentos oficiales</Button>
+      </div>
+    </section>
+  )}
+
+  {commissions.length > 0 && (
+    <section id="comisiones" class="border-y border-line bg-slate-50 py-12 md:py-16">
+      <div class="max-w-7xl mx-auto px-5 md:px-7">
+        <h2 class="mb-4 text-2xl font-bold text-ink sm:text-3xl">Comisiones de Trabajo</h2>
+        <p class="mb-6 max-w-2xl text-sm text-text-soft md:text-base">Equipos que apoyan la gestión deportiva, formativa y reglamentaria de FECHITAT.</p>
+        <div class="space-y-5">{commissions.map((group) => <InstitutionalGroup group={group} />)}</div>
+      </div>
+    </section>
+  )}
+
+  <!-- Directorio del proveedor anterior, solo antes del corte -->
   {directivos.length > 0 && (
     <section id="directivos" class="py-12 md:py-16 bg-white">
       <div class="max-w-7xl mx-auto px-5 md:px-7">

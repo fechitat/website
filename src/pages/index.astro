@@ -7,36 +7,52 @@ import BaseLayout from "../layouts/BaseLayout.astro";
 import { Image } from "astro:assets";
 import heroImg from "../assets/hero/hero.webp";
 import { img } from "../lib/imagenes";
-import { getMetricas, getProximoEventoDestacado, getEscuelasPorRegion } from "../lib/sanityQueries";
-import { getBlogPostsDestacados } from "../lib/blog";
+import { getMetricas, getProximoEventoDestacado, getClubEditorial } from "../lib/sanityQueries";
+import { getClubDirectory } from "../lib/club-directory";
+import { getLatestNews } from "../lib/editorial";
+import { getUpcomingActivities, usesDigitalActivities } from "../lib/activities";
+import ActivityCard from "../components/ActivityCard.astro";
 import NoticiaCard from "../components/NoticiaCard.astro";
 import "leaflet/dist/leaflet.css";
 
-// La portada se sirve dinámicamente sólo cuando sus noticias provienen de WordPress.
-export const prerender = !process.env.WORDPRESS_URL;
-export const revalidate = 3600;
+export const prerender = false;
+Astro.response.headers.set("Cache-Control", "no-store");
 
 const titulo = "FECHITAT — Federación Chilena de Taekwon-Do Tradicional";
 const descripcion =
   "Encuentra dojangs afiliados, eventos y formación de Taekwon-Do ITF en Chile. Entrena con FECHITAT desde tu ciudad.";
 
-// Datos de Sanity
-const [metricas, proximoEvento, noticias, escuelas] = await Promise.all([
-  getMetricas(),
-  getProximoEventoDestacado(),
-  getBlogPostsDestacados(),
-  getEscuelasPorRegion(),
+const integratedCalendar = usesDigitalActivities();
+const [metricas, proximoEvento, noticias, upcoming, escuelas] = await Promise.all([
+  getMetricas().catch(() => []),
+  integratedCalendar ? null : getProximoEventoDestacado().catch(() => null),
+  getLatestNews().catch((cause: unknown) => {
+    console.error('No se pudieron cargar las noticias de portada.', cause instanceof Error ? cause.name : 'Error');
+    return [];
+  }),
+  integratedCalendar ? getUpcomingActivities().catch((cause: unknown) => {
+    console.error('No se pudieron cargar las actividades de portada.', cause instanceof Error ? cause.name : 'Error');
+    return [];
+  }) : [],
+  getClubDirectory().catch((cause: unknown) => {
+    console.error('No se pudo consultar el directorio de Core en portada.', cause instanceof Error ? cause.name : 'Error');
+    return null;
+  }),
 ]);
-const escuelasMapa = escuelas.map((escuela) => ({
-  _id: escuela._id,
-  nombre: escuela.nombre,
-  slug: escuela.slug?.current ?? '',
-  ciudad: escuela.ciudad ?? '',
-  region: escuela.region ?? '',
-  lat: escuela.ubicacion?.lat ?? null,
-  lng: escuela.ubicacion?.lng ?? null,
-  logoUrl: escuela.logoUrl ?? null,
-}));
+const editorial = await getClubEditorial((escuelas ?? []).map(({ id }) => id));
+const escuelasMapa = (escuelas ?? []).map((club) => {
+  const entry = editorial.get(club.id);
+  return {
+    _id: club.id,
+    nombre: club.name,
+    slug: entry?.slug?.current ?? '',
+    ciudad: club.city ?? '',
+    region: club.region ?? '',
+    lat: entry?.ubicacion?.lat ?? null,
+    lng: entry?.ubicacion?.lng ?? null,
+    logoUrl: club.logoUrl ?? null,
+  };
+});
 ---
 
 <BaseLayout title={titulo} description={descripcion}>
@@ -80,7 +96,23 @@ Encuentra una escuela afiliada, conoce nuestras actividades y entrena junto a la
     </div>
   </section>
 
-  <!-- Próximo evento -->
+  {integratedCalendar && (
+    <section id="eventos" class="border-b border-line bg-paper py-8 md:py-12">
+      <div class="mx-auto max-w-7xl px-5 sm:px-8 lg:px-12">
+        <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
+          <h2 class="text-2xl font-bold text-ink md:text-3xl">Próximas actividades</h2>
+          <Button href="/eventos" variant="dark-ghost" size="sm">Ver calendario</Button>
+        </div>
+        {upcoming.length > 0 ? (
+          <ul class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {upcoming.map((activity) => <li><ActivityCard activity={activity} showImage={false} /></li>)}
+          </ul>
+        ) : <p class="text-sm text-text-soft">Consulta el calendario para conocer las actividades de FECHITAT.</p>}
+      </div>
+    </section>
+  )}
+
+  <!-- Próximo evento del catálogo anterior -->
   {proximoEvento && (
     <section class="py-6 md:py-8 bg-white border-b border-line" id="eventos">
       <div class="max-w-7xl mx-auto px-5 sm:px-8 lg:px-12">
@@ -210,6 +242,7 @@ Conectamos escuelas, instructores y practicantes para compartir formación,
           class="h-[420px] lg:h-[496px] rounded-lg border border-line bg-paper z-0 shadow-xs overflow-hidden"
           aria-label="Mapa de dojangs afiliados"
           data-escuelas={JSON.stringify(escuelasMapa)}
+          data-no-disponible={escuelas === null ? 'true' : undefined}
           role="region"
         >
         </div>
@@ -391,7 +424,8 @@ Conectamos escuelas, instructores y practicantes para compartir formación,
 
         lista.appendChild(li);
       });
-      estado.textContent = visibles === 0 ? 'No se encontraron escuelas con ese criterio.' : `${visibles} escuelas encontradas.`;
+      estado.textContent = contenedorMapa.dataset.noDisponible === 'true' ? 'No se pudo consultar el directorio. Vuelve a cargar la página.'
+        : visibles === 0 ? 'No se encontraron escuelas con ese criterio.' : `${visibles} escuelas encontradas.`;
     };
 
     // Las coordenadas exactas de Sanity se muestran inmediatamente.

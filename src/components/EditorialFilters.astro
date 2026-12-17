@@ -1,0 +1,31 @@
+---
+import { POST_TYPES, type DigitalCategory } from '../lib/digital-contracts';
+import type { EditorialFilters } from '../lib/editorial';
+
+interface Props { filters: EditorialFilters; categories: DigitalCategory[] }
+const { filters, categories } = Astro.props;
+const field = 'mt-1 min-h-11 w-full rounded-md border border-line bg-white px-3 text-sm';
+---
+<form action="/blog" method="get" aria-label="Filtrar publicaciones" class="mb-8 rounded-xl border border-line bg-paper p-4 md:p-5">
+  <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+    <label class="text-sm font-semibold">Tipo de publicación
+      <select name="type" class={field}>
+        <option value="">Todos los tipos</option>
+        {Object.entries(POST_TYPES).map(([value, label]) => <option value={value} selected={filters.type === value}>{label}</option>)}
+      </select>
+    </label>
+    <label class="text-sm font-semibold">Categoría
+      <select name="category" class={field}>
+        <option value="">Todas las categorías</option>
+        {categories.map((item) => <option value={item.slug} selected={filters.category === item.slug}>{item.name}</option>)}
+      </select>
+    </label>
+    <label class="text-sm font-semibold">Desde<input class={field} type="date" name="from" value={filters.from} /></label>
+    <label class="text-sm font-semibold">Hasta<input class={field} type="date" name="to" value={filters.to} /></label>
+  </div>
+  <div class="mt-4 flex flex-wrap items-center gap-4 text-sm">
+    <label class="inline-flex gap-2 items-center"><input type="checkbox" name="featured" value="true" checked={filters.featured === 'true'} /> Solo destacadas</label>
+    <button class="min-h-11 px-4 rounded-md bg-ink text-white font-semibold" type="submit">Aplicar filtros</button>
+    <a href="/blog" class="text-blue underline underline-offset-2">Limpiar filtros</a>
+  </div>
+</form>

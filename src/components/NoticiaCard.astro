@@ -1,5 +1,6 @@
 ---
 import type { PublicBlogPost } from '../lib/blog';
+import { POST_TYPES } from '../lib/digital-contracts';
 
 interface Props {
   post: PublicBlogPost;
@@ -24,14 +25,14 @@ const fecha = fechaValida
   <div class="flex h-full flex-col p-5">
     <div class="mb-3 flex items-center justify-between gap-2">
       <span class="inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-bold uppercase tracking-wider bg-blue/10 text-blue border border-blue/20">
-        {etiquetas[categoria] ?? categoria}
+        {post.categoriaNombre ?? (post.tipo ? POST_TYPES[post.tipo] : etiquetas[categoria] ?? categoria)}
       </span>
       {fecha && <time datetime={fechaValida} class="text-xs text-text-soft">{fecha}</time>}
     </div>
     <h3 class="mb-0 text-lg sm:text-xl font-bold font-heading leading-snug text-ink group-hover:text-blue transition-colors">{post.titulo}</h3>
     {post.extracto && <p class="mt-2 mb-0 line-clamp-3 text-sm leading-relaxed text-text-soft">{post.extracto}</p>}
     <span class="mt-auto pt-5 text-sm font-bold text-blue flex items-center gap-1 group-hover:translate-x-0.5 transition-transform">
-      Leer noticia ➔
+      Leer publicación <span aria-hidden="true">→</span>
     </span>
   </div>
 </a>

@@ -13,15 +13,32 @@ import {
   getProximosEventos,
 } from "../lib/sanityQueries";
 
-export const prerender = true;
-export const revalidate = 3600; // ISR: los eventos se refrescan como máximo 1×/hora
+import InstitutionalCalendar from '../components/InstitutionalCalendar.astro';
+import { activityFilters, chileToday, getActivities, usesDigitalActivities } from '../lib/activities';
+
+export const prerender = false;
+Astro.response.headers.set('Cache-Control', 'no-store');
+const integrated = usesDigitalActivities();
+const filters = activityFilters(Astro.url.searchParams);
+const today = chileToday();
+const yesterday = new Date(Date.parse(`${today}T00:00:00Z`) - 86_400_000).toISOString().slice(0, 10);
+const range = filters.direction === 'desc'
+  ? { ...filters, to: filters.to && filters.to < today ? filters.to : yesterday }
+  : { ...filters, from: filters.from && filters.from > today ? filters.from : today };
+const activities = integrated ? await (range.from && range.to && range.from > range.to
+  ? Promise.resolve({ data: [], next: null })
+  : getActivities(range)).catch((cause: unknown) => {
+    console.error('No se pudo consultar el calendario.', cause instanceof Error ? cause.name : 'Error');
+    return null;
+  }) : null;
+if (integrated && !activities) Astro.response.status = 503;
 
 const titulo = "Eventos — FECHITAT";
 const descripcion =
   "Consulta el calendario de campeonatos, seminarios y exámenes de Taekwon-Do ITF organizados por FECHITAT en Chile.";
 
 // Datos de Sanity
-const [eventoPrincipal, proximosRaw, pasados] = await Promise.all([
+const [eventoPrincipal, proximosRaw, pasados] = integrated ? [null, [], []] as const : await Promise.all([
   getProximoEventoDestacado(),
   getProximosEventos(),
   getEventosPasados(12),
@@ -88,12 +105,13 @@ const jsonLdEventoPrincipal = eventoPrincipal
   : null;
 ---
 
-<BaseLayout title={titulo} description={descripcion} structuredData={jsonLdEventoPrincipal ? JSON.parse(jsonLdEventoPrincipal) : undefined}>
+<BaseLayout title={titulo} description={descripcion} noindex={integrated && Astro.url.searchParams.size > 0} structuredData={jsonLdEventoPrincipal ? JSON.parse(jsonLdEventoPrincipal) : undefined}>
   <PageHero
     title="Eventos y competencias"
-    description="Campeonatos, seminarios técnicos y exámenes de grado de FECHITAT."
+    description="Campeonatos, seminarios, exámenes y actividades de FECHITAT."
   />
 
+  {integrated ? <InstitutionalCalendar events={activities?.data ?? []} filters={filters} next={activities?.next ?? null} isUnavailable={!activities} /> : <>
   <!-- Calendario: próximo evento destacado + próximos eventos -->
   <section class="py-10 md:py-16">
     <div class="max-w-7xl mx-auto px-5 md:px-7">
@@ -323,6 +341,8 @@ const jsonLdEventoPrincipal = eventoPrincipal
       </section>
     )
   }
+
+  </>}
 
   <script>
     // "Ver más" eventos pasados: carga el siguiente bloque desde el endpoint JSON

@@ -2,17 +2,22 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 import PageHero from '../components/PageHero.astro';
 import BlogListado from '../components/BlogListado.astro';
-import { getBlogPosts, getTotalBlogPosts } from '../lib/blog';
+import { EDITORIAL_PAGE_SIZE, editorialFilters, editorialSearch, getEditorialPage, usesDigitalEditorial } from '../lib/editorial';
 
 export const prerender = false;
 
-const porPagina = 12;
-const descripcion = 'Noticias, técnica e historia del Taekwon-Do ITF en Chile, publicadas por FECHITAT.';
-const [posts, total] = await Promise.all([getBlogPosts(1, porPagina), getTotalBlogPosts()]);
-const totalPaginas = Math.max(1, Math.ceil(total / porPagina));
+Astro.response.headers.set('Cache-Control', 'no-store');
+const descripcion = 'Noticias, artículos y comunicados sobre el Taekwon-Do ITF en Chile.';
+const filters = usesDigitalEditorial() ? editorialFilters(Astro.url.searchParams) : undefined;
+const result = await getEditorialPage(1, filters).catch((cause: unknown) => {
+  console.error('No se pudo cargar el listado editorial.', cause instanceof Error ? cause.name : 'Error');
+  return null;
+});
+if (!result) Astro.response.status = 503;
+const totalPaginas = Math.max(1, Math.ceil((result?.total ?? 0) / EDITORIAL_PAGE_SIZE));
 ---
 
-<BaseLayout title="Noticias y Blog — FECHITAT" description={descripcion}>
+<BaseLayout title="Noticias y Blog — FECHITAT" description={descripcion} noindex={!result || Boolean(filters && editorialSearch(filters).size)}>
   <!-- Distinción explícita de la sección de Recursos -->
   <div class="bg-paper border-b border-line py-2 px-4 text-xs font-mono text-center text-text-soft">
     <span>¿Buscas el programa de examen, manual de teoría o cronómetro para clases?</span>
@@ -28,5 +33,5 @@ const totalPaginas = Math.max(1, Math.ceil(total / porPagina));
     accent="blue"
     description={descripcion}
   />
-  <BlogListado posts={posts} actual={1} totalPaginas={totalPaginas} />
+  <BlogListado posts={result?.posts ?? []} actual={1} totalPaginas={totalPaginas} filters={filters} categories={result?.categories} isUnavailable={!result} />
 </BaseLayout>

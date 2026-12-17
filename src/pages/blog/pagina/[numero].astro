@@ -2,26 +2,32 @@
 import BaseLayout from '../../../layouts/BaseLayout.astro';
 import PageHero from '../../../components/PageHero.astro';
 import BlogListado from '../../../components/BlogListado.astro';
-import { getBlogPosts, getTotalBlogPosts } from '../../../lib/blog';
+import { EDITORIAL_PAGE_SIZE, editorialFilters, getEditorialPage, usesDigitalEditorial } from '../../../lib/editorial';
 
 export const prerender = false;
 
-const porPagina = 12;
+Astro.response.headers.set('Cache-Control', 'no-store');
 const numero = Number(Astro.params.numero);
-const total = Number.isInteger(numero) && numero > 1 ? await getTotalBlogPosts() : 0;
-const totalPaginas = Math.max(1, Math.ceil(total / porPagina));
 const descripcion = 'Archivo de noticias de FECHITAT.';
-
-if (!Number.isInteger(numero) || numero < 1 || (numero > 1 && numero > totalPaginas)) {
+if (!/^[1-9][0-9]{0,2}$/.test(Astro.params.numero ?? '')) {
   Astro.response.status = 404;
   return Astro.rewrite('/404');
 }
-if (numero === 1) return Astro.redirect('/blog', 301);
-
-const posts = await getBlogPosts(numero, porPagina);
+if (numero === 1) return Astro.redirect(`/blog${Astro.url.search}`, 301);
+const filters = usesDigitalEditorial() ? editorialFilters(Astro.url.searchParams) : undefined;
+const result = await getEditorialPage(numero, filters).catch((cause: unknown) => {
+  console.error('No se pudo cargar el archivo editorial.', cause instanceof Error ? cause.name : 'Error');
+  return null;
+});
+if (!result) Astro.response.status = 503;
+const totalPaginas = Math.max(1, Math.ceil((result?.total ?? 0) / EDITORIAL_PAGE_SIZE));
+if (result && numero > totalPaginas) {
+  Astro.response.status = 404;
+  return Astro.rewrite('/404');
+}
 ---
 
 <BaseLayout title={`Noticias, página ${numero} — FECHITAT`} description={descripcion} noindex>
   <PageHero title="Noticias" crumb="Noticias" crumbHref="/blog" accent="blue" description={`Página ${numero} del archivo.`} />
-  <BlogListado posts={posts} actual={numero} totalPaginas={totalPaginas} />
+  <BlogListado posts={result?.posts ?? []} actual={numero} totalPaginas={totalPaginas} filters={filters} categories={result?.categories} isUnavailable={!result} />
 </BaseLayout>

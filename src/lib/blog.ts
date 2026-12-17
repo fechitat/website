@@ -15,6 +15,10 @@ import {
 export interface PublicBlogPost extends BlogPost {
   imagen?: unknown;
   contenido?: unknown;
+  tipo?: import('./digital-contracts.ts').PostType;
+  categoriaNombre?: string;
+  seoTitulo?: string;
+  seoDescripcion?: string;
 }
 
 /**

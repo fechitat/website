@@ -1,0 +1,16 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import PageHero from '../components/PageHero.astro';
+import Button from '../components/ui/Button.astro';
+
+export const prerender = false;
+Astro.response.status = 503;
+Astro.response.headers.set('Cache-Control', 'no-store');
+Astro.response.headers.set('Retry-After', '60');
+---
+<BaseLayout title="Contenido no disponible — FECHITAT" noindex>
+  <PageHero title="Contenido no disponible" description="No podemos mostrar esta información ahora. Inténtalo en unos minutos." />
+  <div class="mx-auto max-w-7xl px-5 py-10">
+    <Button href="/" variant="secondary">Volver al inicio</Button>
+  </div>
+</BaseLayout>

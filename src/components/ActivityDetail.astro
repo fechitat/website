@@ -1,0 +1,59 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import PageHero from './PageHero.astro';
+import Button from './ui/Button.astro';
+import { activityCalendarUrl, activityDateLabel, activityStatusLabel, activityTypeLabel, chileToday } from '../lib/activities';
+import type { DigitalActivity } from '../lib/digital-contracts';
+
+interface Props { activity: DigitalActivity }
+const { activity } = Astro.props;
+const canRegister = activity.registration && activity.state !== 'cancelled' && activity.state !== 'completed' && activity.endDate >= chileToday();
+const calendar = activityCalendarUrl(activity);
+const place = [...new Set([activity.venue ?? activity.location, activity.address, activity.city, activity.country].filter(Boolean))].join(' · ');
+const showTime = activity.timing === 'timed' && activity.startTime;
+const eventStatus = activity.state === 'cancelled' ? 'EventCancelled' : activity.state === 'rescheduled' ? 'EventRescheduled' : undefined;
+const structuredData = {
+  '@context': 'https://schema.org', '@type': 'Event', name: activity.title,
+  startDate: activity.startDate, endDate: activity.endDate,
+  ...(eventStatus && { eventStatus: `https://schema.org/${eventStatus}` }),
+  ...(activity.image && { image: activity.image }),
+  ...(activity.description && { description: activity.description }),
+  ...(place && { location: { '@type': 'Place', name: place } }),
+  ...(activity.organizer && { organizer: { '@type': 'Organization', name: activity.organizer } }),
+};
+---
+<BaseLayout title={`${activity.title} — Eventos FECHITAT`} description={activity.description} ogImage={activity.image} structuredData={structuredData}>
+  <PageHero title={activity.title} crumb="Eventos" crumbHref="/eventos" image={activity.image} imageAlt="" imageStyle="object-fit:contain;max-height:24rem" />
+  <article class="mx-auto max-w-5xl px-5 py-10 md:px-7 md:py-14">
+    <Button href="/eventos" variant="secondary" size="sm" class="mb-6">← Volver al calendario</Button>
+    <div class="mb-6 flex flex-wrap gap-3 text-sm font-semibold">
+      <span class="rounded-full bg-paper px-3 py-1 text-text-soft">{activityTypeLabel(activity.kind)}</span>
+      <span class:list={['rounded-full px-3 py-1', activity.state === 'cancelled' ? 'bg-red-50 text-red-800' : 'bg-blue/10 text-blue']}>
+        {activityStatusLabel(activity.state)}
+      </span>
+    </div>
+    <dl class="grid gap-3 rounded-xl border border-line bg-paper p-5 text-sm sm:grid-cols-2 md:p-6">
+      <div><dt class="font-bold">Fecha</dt><dd>
+        <time datetime={activity.startDate}>{activityDateLabel(activity.startDate)}</time>
+        {activity.endDate !== activity.startDate && <> – <time datetime={activity.endDate}>{activityDateLabel(activity.endDate)}</time></>}
+      </dd></div>
+      {(showTime || activity.timing === 'all_day') && <div><dt class="font-bold">Horario</dt><dd>
+        {showTime ? `${activity.startTime}${activity.endTime ? ` – ${activity.endTime}` : ''} (${activity.timezone})` : 'Todo el día'}
+      </dd></div>}
+      {place && <div><dt class="font-bold">Lugar</dt><dd>{place}</dd></div>}
+      {activity.organizer && <div><dt class="font-bold">Organiza</dt><dd>{activity.organizer}</dd></div>}
+    </dl>
+    {activity.description && <p class="my-6 whitespace-pre-line max-w-3xl text-text-soft">{activity.description}</p>}
+    <div class="mt-6 flex flex-wrap gap-3">
+      {canRegister && <Button href={activity.registration} variant="primary">Inscripción oficial</Button>}
+      {activity.official && <Button href={activity.official} variant="secondary">Sitio oficial de la actividad</Button>}
+      {activity.itfUrl && <Button href={activity.itfUrl} variant="secondary">Ver en ITF Events</Button>}
+      {calendar && <Button href={calendar} variant="secondary">Agregar a Google Calendar</Button>}
+    </div>
+    {activity.itfReference && <p class="mt-4 text-sm text-text-soft">Referencia en ITF Events: {activity.itfReference}</p>}
+    {activity.documents.length > 0 && <section class="mt-10 border-t border-line pt-6">
+      <h2 class="mb-4 text-xl font-bold">Documentos y referencias</h2>
+      <ul class="space-y-3">{activity.documents.map((document) => <li><a class="text-blue underline underline-offset-2" href={document.url}>{document.title}</a></li>)}</ul>
+    </section>}
+  </article>
+</BaseLayout>

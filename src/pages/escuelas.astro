@@ -2,7 +2,9 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 import PageHero from '../components/PageHero.astro';
 import EscuelaCard from '../components/EscuelaCard.astro';
-import { getDirectorioEscuelas } from '../lib/sanityQueries';
+import { getClubEditorial } from '../lib/sanityQueries';
+import { filterCoreClubs } from '../lib/core-clubs';
+import { getClubDirectory } from '../lib/club-directory';
 
 export const prerender = false;
 
@@ -14,9 +16,22 @@ const region = Astro.url.searchParams.get('region') ?? '';
 const paginaSolicitada = Number(Astro.url.searchParams.get('pagina') ?? '1');
 const pagina = Number.isSafeInteger(paginaSolicitada) && paginaSolicitada > 0 ? Math.min(paginaSolicitada, 10000) : 1;
 const porPagina = 6;
-const { escuelas, total, ubicaciones } = await getDirectorioEscuelas({ busqueda, ciudad, region, pagina }, porPagina);
-const regiones = [...new Set(ubicaciones.map((u) => u.region || 'Sin región'))].sort((a, b) => a.localeCompare(b, 'es-CL'));
-const ciudades = [...new Set(ubicaciones.map((u) => u.ciudad).filter((c): c is string => Boolean(c)))].sort((a, b) => a.localeCompare(b, 'es-CL'));
+Astro.response.headers.set('Cache-Control', 'no-store');
+const directory = await getClubDirectory().catch((cause: unknown) => {
+  console.error('No se pudo consultar Core en /escuelas.', cause instanceof Error ? cause.name : 'Error');
+  Astro.response.status = 503;
+  return null;
+});
+const filtered = filterCoreClubs(directory ?? [], { busqueda, ciudad, region });
+const total = filtered.length;
+const visible = filtered.slice((pagina - 1) * porPagina, pagina * porPagina);
+const editorial = await getClubEditorial(visible.map(({ id }) => id));
+const escuelas = visible.map((club) => ({
+  ...editorial.get(club.id), _id: club.id, nombre: club.name, ciudad: club.city ?? undefined,
+  region: club.region ?? undefined, logoUrl: club.logoUrl,
+}));
+const regiones = [...new Set((directory ?? []).map((club) => club.region ?? 'Sin región'))].sort((a, b) => a.localeCompare(b, 'es-CL'));
+const ciudades = [...new Set((directory ?? []).flatMap((club) => club.city ? [club.city] : []))].sort((a, b) => a.localeCompare(b, 'es-CL'));
 const totalPaginas = Math.ceil(total / porPagina);
 const urlPagina = (numero: number) => {
   const params = new URLSearchParams();
@@ -68,8 +83,13 @@ const urlPagina = (numero: number) => {
 
   <section class="py-10 md:py-16" aria-label="Resultados de escuelas">
     <div class="max-w-7xl mx-auto px-5 md:px-7">
-      <p class="text-sm text-text-soft mb-6" role="status">{total} {total === 1 ? 'escuela encontrada' : 'escuelas encontradas'}{total > 0 ? ` · Página ${pagina} de ${totalPaginas}` : ''}</p>
-      {escuelas.length > 0 ? (
+      {directory !== null && <p class="text-sm text-text-soft mb-6" role="status">{total} {total === 1 ? 'escuela encontrada' : 'escuelas encontradas'}{total > 0 ? ` · Página ${pagina} de ${totalPaginas}` : ''}</p>}
+      {directory === null ? (
+        <div role="alert" class="bg-paper rounded-xl border border-line p-8 text-center">
+          <p>No se pudo cargar el directorio de escuelas. Intenta nuevamente.</p>
+          <a href={urlPagina(pagina)} class="inline-block text-itf-red font-semibold mt-4 hover:underline">Reintentar</a>
+        </div>
+      ) : escuelas.length > 0 ? (
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {escuelas.map((escuela) => <EscuelaCard escuela={escuela} />)}
         </div>

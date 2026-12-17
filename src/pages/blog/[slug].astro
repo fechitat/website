@@ -4,7 +4,9 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 import PageHero from '../../components/PageHero.astro';
 import UIcon from '../../components/icons/UIcon.astro';
 import SocialShare from '../../components/SocialShare.astro';
-import { getBlogPostBySlug } from '../../lib/blog';
+import { getEditorialPost, getRelatedPosts } from '../../lib/editorial';
+import NoticiaCard from '../../components/NoticiaCard.astro';
+import { POST_TYPES } from '../../lib/digital-contracts';
 import { urlFor } from '../../lib/sanity';
 import Badge from '../../components/ui/Badge.astro';
 import { articleToResource } from '../../features/recursos/catalogo';
@@ -12,7 +14,12 @@ import { renderPortableText } from '../../lib/portableText';
 
 export const prerender = false;
 
-const post = await getBlogPostBySlug(Astro.params.slug!);
+Astro.response.headers.set('Cache-Control', 'no-store');
+const post = await getEditorialPost(Astro.params.slug ?? '').catch((cause: unknown) => {
+  console.error('No se pudo cargar la publicación.', cause instanceof Error ? cause.name : 'Error');
+  return undefined;
+});
+if (post === undefined) return Astro.rewrite('/no-disponible');
 
 if (!post) {
   Astro.response.status = 404;
@@ -31,7 +38,8 @@ const fecha = post.fecha
 
 const imagenUrl = post.imagenUrl || (post.imagen ? urlFor(post.imagen).width(1200).format('jpg').url() : undefined);
 const imagenAlt = post.imagenAlt || post.titulo;
-const category = articleToResource(post).category;
+const category = post.categoriaNombre ?? (post.tipo ? POST_TYPES[post.tipo] : articleToResource(post).category.label);
+const related = await getRelatedPosts(post).catch(() => []);
 const canonicalUrl = new URL(Astro.url.pathname, Astro.site);
 
 const jsonLd = JSON.stringify({
@@ -42,7 +50,7 @@ const jsonLd = JSON.stringify({
   ...(post.autor ? { author: { '@type': 'Person', name: post.autor } } : {}),
   ...(post.extracto ? { description: post.extracto } : {}),
   ...(imagenUrl ? { image: new URL(imagenUrl, Astro.site).href } : {}),
-  articleSection: category.label,
+  articleSection: category,
   mainEntityOfPage: {
     '@type': 'WebPage',
     '@id': canonicalUrl.href,
@@ -51,8 +59,8 @@ const jsonLd = JSON.stringify({
 ---
 
 <BaseLayout
-  title={`${post.titulo} — Noticias FECHITAT`}
-  description={post.extracto ?? `Lee ${post.titulo} en las noticias de FECHITAT.`}
+  title={`${post.seoTitulo ?? post.titulo} — FECHITAT`}
+  description={post.seoDescripcion ?? post.extracto ?? `Lee ${post.titulo} en las noticias de FECHITAT.`}
   ogImage={imagenUrl}
   structuredData={[JSON.parse(jsonLd), {
     '@context': 'https://schema.org',
@@ -80,7 +88,7 @@ const jsonLd = JSON.stringify({
         Volver a Noticias
       </a>
       <div class="flex flex-wrap items-center gap-3 mb-6">
-        <Badge variant="noticia">{category.label}</Badge>
+        <Badge variant="noticia">{category}</Badge>
       </div>
 
       {post.autor || fecha ? (
@@ -100,6 +108,16 @@ const jsonLd = JSON.stringify({
       <SocialShare title={post.titulo} />
     </div>
   </article>
+  {related.length > 0 && (
+    <section class="border-t border-line bg-paper py-10">
+      <div class="max-w-7xl mx-auto px-5 md:px-7">
+        <h2 class="mb-6 text-2xl font-bold">Publicaciones relacionadas</h2>
+        <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          {related.map((item) => <NoticiaCard post={item} />)}
+        </div>
+      </div>
+    </section>
+  )}
 </BaseLayout>
 
 <style>
