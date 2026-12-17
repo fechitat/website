@@ -11,6 +11,8 @@ const canRegister = activity.registration && activity.state !== 'cancelled' && a
 const calendar = activityCalendarUrl(activity);
 const place = [...new Set([activity.venue ?? activity.location, activity.address, activity.city, activity.country].filter(Boolean))].join(' · ');
 const showTime = activity.timing === 'timed' && activity.startTime;
+const gallery = activity.documents.filter((document) => document.version === 'archivo-website-foto-v1' && document.url.startsWith('https://cdn.sanity.io/images/'));
+const documents = activity.documents.filter((document) => !gallery.includes(document));
 const eventStatus = activity.state === 'cancelled' ? 'EventCancelled' : activity.state === 'rescheduled' ? 'EventRescheduled' : undefined;
 const structuredData = {
   '@context': 'https://schema.org', '@type': 'Event', name: activity.title,
@@ -51,9 +53,17 @@ const structuredData = {
       {calendar && <Button href={calendar} variant="secondary">Agregar a Google Calendar</Button>}
     </div>
     {activity.itfReference && <p class="mt-4 text-sm text-text-soft">Referencia en ITF Events: {activity.itfReference}</p>}
-    {activity.documents.length > 0 && <section class="mt-10 border-t border-line pt-6">
+    {gallery.length > 0 && <section class="mt-10 border-t border-line pt-6">
+      <h2 class="mb-4 text-xl font-bold">Galería</h2>
+      <ul class="grid grid-cols-2 gap-3 sm:grid-cols-3">
+        {gallery.map((photo) => <li><a href={photo.url}>
+          <img src={photo.url} alt={photo.title} loading="lazy" decoding="async" class="aspect-square w-full rounded-lg object-cover" />
+        </a></li>)}
+      </ul>
+    </section>}
+    {documents.length > 0 && <section class="mt-10 border-t border-line pt-6">
       <h2 class="mb-4 text-xl font-bold">Documentos y referencias</h2>
-      <ul class="space-y-3">{activity.documents.map((document) => <li><a class="text-blue underline underline-offset-2" href={document.url}>{document.title}</a></li>)}</ul>
+      <ul class="space-y-3">{documents.map((document) => <li><a class="text-blue underline underline-offset-2" href={document.url}>{document.title}</a></li>)}</ul>
     </section>}
   </article>
 </BaseLayout>

@@ -11,7 +11,9 @@ import { getActivity, usesDigitalActivities } from '../../lib/activities';
 Astro.response.headers.set('Cache-Control', 'no-store');
 const slug = Astro.params.slug ?? '';
 const integrated = usesDigitalActivities();
-const activity = integrated ? await getActivity(slug).catch((cause: unknown) => {
+// Conserva el enlace público anterior, cuyo guion final no admite el contrato canónico.
+const digitalSlug = slug === 'torneo-nacional-' ? 'torneo-nacional' : slug;
+const activity = integrated ? await getActivity(digitalSlug).catch((cause: unknown) => {
   console.error('No se pudo consultar la actividad.', cause instanceof Error ? cause.name : 'Error');
   return undefined;
 }) : null;

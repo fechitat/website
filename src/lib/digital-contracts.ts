@@ -68,7 +68,7 @@ export interface DigitalActivity {
   startDate: string; endDate: string; startTime?: string; endTime?: string; timezone: string; updatedAt: string;
   timing: 'date_only' | 'all_day' | 'timed'; description?: string; location?: string; venue?: string; address?: string;
   city?: string; country?: string; organizer?: string; image?: string; registration?: string; official?: string;
-  itfUrl?: string; itfReference?: string; documents: { title: string; url: string }[];
+  itfUrl?: string; itfReference?: string; documents: { title: string; url: string; version?: string }[];
 }
 export function parseActivity(value: unknown): DigitalActivity {
   const row = object(value);
@@ -94,7 +94,8 @@ export function parseActivity(value: unknown): DigitalActivity {
     documents: list(row.documents ?? [], (item) => {
       const doc = object(item);
       const url = publicHttps(doc.url);
-      return url ? { title: text(doc.title), url } : null;
+      const version = optional(doc.version);
+      return url ? { title: text(doc.title), url, ...(version && { version }) } : null;
     }).filter((doc) => doc !== null),
   };
 }
