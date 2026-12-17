@@ -5,47 +5,43 @@ import Badge from "../../components/ui/Badge.astro";
 import Button from "../../components/ui/Button.astro";
 import Card from "../../components/ui/Card.astro";
 import UIcon from "../../components/icons/UIcon.astro";
-import { getEscuelas, getEscuelaBySlug } from "../../lib/sanityQueries";
+import { getEscuelaBySlug } from "../../lib/sanityQueries";
+import { getCoreClubs } from "../../lib/core-clubs";
 import { formatPersonFullName } from "../../lib/honorifics";
 import { buildWhatsAppUrl, normalizeWhatsAppNumber } from "../../lib/whatsapp";
 import { urlFor } from "../../lib/sanity";
 import "leaflet/dist/leaflet.css";
 
-export const prerender = true;
-export const revalidate = 3600;
-
-export async function getStaticPaths() {
-  const escuelas = await getEscuelas();
-  return escuelas
-    .filter((e: any) => e.slug?.current)
-    .map((e: any) => ({
-      params: { slug: e.slug.current },
-      props: { escuelaPre: e },
-    }));
-}
-
+export const prerender = false;
+Astro.response.headers.set("Cache-Control", "no-store");
 const slug = Astro.params.slug;
-const { escuelaPre } = Astro.props;
-const escuela = escuelaPre ?? (slug ? await getEscuelaBySlug(slug) : null);
+const editorial = slug ? await getEscuelaBySlug(slug) : null;
+if (!editorial?.coreClubId) return Astro.redirect("/escuelas");
 
-if (!escuela) {
-  return Astro.redirect("/escuelas");
-}
+const directory = await getCoreClubs(import.meta.env.CORE_API_ORIGIN).catch((cause: unknown) => {
+  console.error('No se pudo consultar Core en la ficha de escuela.', cause instanceof Error ? cause.name : 'Error');
+  return null;
+});
+if (!directory) return new Response("El directorio de escuelas no está disponible.", { status: 503, headers: { "Cache-Control": "no-store" } });
+const club = directory.find(({ id }) => id === editorial.coreClubId);
+if (!club) return Astro.redirect("/escuelas");
+
+const escuela = { ...editorial, nombre: club.name, ciudad: club.city, region: club.region };
 
 const ciudad = escuela.ciudad || "Chile";
 const region = escuela.region || "Chile";
 const instructor = escuela.president
   ? formatPersonFullName(escuela.president)
-  : (escuela.instructor || escuela.sensei || "Instructor Certificado ITF");
+  : (escuela.instructor || "No informado");
 const direccion = escuela.direccion || "Consultar dirección exacta por WhatsApp";
-const rawWhatsapp = escuela.whatsapp || escuela.telefono || "";
+const rawWhatsapp = escuela.whatsapp || "";
 const tieneWhatsapp = Boolean(rawWhatsapp);
 const numeroWhatsapp = rawWhatsapp ? normalizeWhatsAppNumber(rawWhatsapp) : "";
 const mensajeWhatsapp = `Hola! Me comunico desde la plataforma oficial de FECHITAT. Me gustaría solicitar información sobre horarios y clases de prueba en ${escuela.nombre}.`;
 const enlaceWhatsapp = rawWhatsapp ? buildWhatsAppUrl(rawWhatsapp, mensajeWhatsapp) : null;
 
 const titulo = `Taekwon-Do ITF en ${ciudad} | ${escuela.nombre}`;
-const descripcion = `Conoce ${escuela.nombre} en ${ciudad}, ${region}. Dojang oficial acreditado por FECHITAT e ITF. Horarios, instructor a cargo, dirección y clases de prueba.`;
+const descripcion = `Conoce ${escuela.nombre} en ${ciudad}, ${region}. Consulta los datos de la escuela y su información de contacto.`;
 
 // Coordenadas para el mapa
 const lat = escuela.ubicacion?.lat ?? null;
@@ -54,9 +50,7 @@ const lng = escuela.ubicacion?.lng ?? null;
 const fotoUrl = escuela.foto
   ? urlFor(escuela.foto).width(1200).height(650).auto("format").url()
   : null;
-const logoUrl = escuela.logo
-  ? urlFor(escuela.logo).width(120).height(120).fit("crop").url()
-  : null;
+const logoUrl = club.logoUrl ?? null;
 
 const breadcrumbItems = [
   { name: "Escuelas", href: "/escuelas" },

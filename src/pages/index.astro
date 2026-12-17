@@ -7,14 +7,14 @@ import BaseLayout from "../layouts/BaseLayout.astro";
 import { Image } from "astro:assets";
 import heroImg from "../assets/hero/hero.webp";
 import { img } from "../lib/imagenes";
-import { getMetricas, getProximoEventoDestacado, getEscuelasPorRegion } from "../lib/sanityQueries";
+import { getMetricas, getProximoEventoDestacado, getClubEditorial } from "../lib/sanityQueries";
+import { getCoreClubs } from "../lib/core-clubs";
 import { getBlogPostsDestacados } from "../lib/blog";
 import NoticiaCard from "../components/NoticiaCard.astro";
 import "leaflet/dist/leaflet.css";
 
-// La portada se sirve dinámicamente sólo cuando sus noticias provienen de WordPress.
-export const prerender = !process.env.WORDPRESS_URL;
-export const revalidate = 3600;
+export const prerender = false;
+Astro.response.headers.set("Cache-Control", "no-store");
 
 const titulo = "FECHITAT — Federación Chilena de Taekwon-Do Tradicional";
 const descripcion =
@@ -25,18 +25,25 @@ const [metricas, proximoEvento, noticias, escuelas] = await Promise.all([
   getMetricas(),
   getProximoEventoDestacado(),
   getBlogPostsDestacados(),
-  getEscuelasPorRegion(),
+  getCoreClubs(import.meta.env.CORE_API_ORIGIN).catch((cause: unknown) => {
+    console.error('No se pudo consultar el directorio de Core en portada.', cause instanceof Error ? cause.name : 'Error');
+    return null;
+  }),
 ]);
-const escuelasMapa = escuelas.map((escuela) => ({
-  _id: escuela._id,
-  nombre: escuela.nombre,
-  slug: escuela.slug?.current ?? '',
-  ciudad: escuela.ciudad ?? '',
-  region: escuela.region ?? '',
-  lat: escuela.ubicacion?.lat ?? null,
-  lng: escuela.ubicacion?.lng ?? null,
-  logoUrl: escuela.logoUrl ?? null,
-}));
+const editorial = await getClubEditorial((escuelas ?? []).map(({ id }) => id));
+const escuelasMapa = (escuelas ?? []).map((club) => {
+  const entry = editorial.get(club.id);
+  return {
+    _id: club.id,
+    nombre: club.name,
+    slug: entry?.slug?.current ?? '',
+    ciudad: club.city ?? '',
+    region: club.region ?? '',
+    lat: entry?.ubicacion?.lat ?? null,
+    lng: entry?.ubicacion?.lng ?? null,
+    logoUrl: club.logoUrl ?? null,
+  };
+});
 ---
 
 <BaseLayout title={titulo} description={descripcion}>
@@ -210,6 +217,7 @@ Conectamos escuelas, instructores y practicantes para compartir formación,
           class="h-[420px] lg:h-[496px] rounded-lg border border-line bg-paper z-0 shadow-xs overflow-hidden"
           aria-label="Mapa de dojangs afiliados"
           data-escuelas={JSON.stringify(escuelasMapa)}
+          data-no-disponible={escuelas === null ? 'true' : undefined}
           role="region"
         >
         </div>
@@ -391,7 +399,8 @@ Conectamos escuelas, instructores y practicantes para compartir formación,
 
         lista.appendChild(li);
       });
-      estado.textContent = visibles === 0 ? 'No se encontraron escuelas con ese criterio.' : `${visibles} escuelas encontradas.`;
+      estado.textContent = contenedorMapa.dataset.noDisponible === 'true' ? 'No se pudo consultar el directorio. Vuelve a cargar la página.'
+        : visibles === 0 ? 'No se encontraron escuelas con ese criterio.' : `${visibles} escuelas encontradas.`;
     };
 
     // Las coordenadas exactas de Sanity se muestran inmediatamente.

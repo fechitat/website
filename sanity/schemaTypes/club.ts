@@ -40,6 +40,13 @@ export default defineType({
       validation: (Rule) => Rule.required(),
     }),
     defineField({
+      name: 'coreClubId',
+      title: 'Identificador del club en Core',
+      type: 'string',
+      description: 'Vincula esta ficha editorial a Core por UUID. Core publica el nombre y la ubicación; Sanity conserva el contenido complementario.',
+      validation: (rule) => rule.regex(/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/),
+    }),
+    defineField({
       name: 'logo',
       title: 'Insignia / Escudo oficial del club',
       type: 'image',

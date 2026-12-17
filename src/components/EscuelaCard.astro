@@ -22,7 +22,7 @@ interface Props {
     ciudad?: string;
     region?: string;
     foto?: any;
-    logo?: any;
+    logoUrl?: string;
     email?: string;
     whatsapp?: string;
   };
@@ -76,9 +76,9 @@ const whatsappUrl = escuela.whatsapp ? buildWhatsAppUrl(escuela.whatsapp) : null
     {/* Contenido principal */}
     <div class="p-5">
       <div class="flex items-center gap-3 mb-3">
-        {escuela.logo && (
+        {escuela.logoUrl && (
           <img
-            src={urlFor(escuela.logo).width(80).height(80).url()}
+            src={escuela.logoUrl}
             alt={escuela.nombre}
             class="w-12 h-12 object-contain rounded-md flex-none bg-slate-50 border border-slate-100 p-1"
           />

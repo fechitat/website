@@ -236,8 +236,9 @@ export async function getEscuelas() {
 
 /** Consulta tipada GROQ para escuela/club por slug */
 export const ESCUELA_BY_SLUG_QUERY = defineQuery(`
-  *[_type == "club" && slug.current == $slug][0] {
+  *[_type == "club" && active == true && defined(coreClubId) && slug.current == $slug][0] {
     _id,
+    coreClubId,
     "nombre": name,
     slug,
     "ciudad": city,
@@ -257,8 +258,9 @@ export const ESCUELA_BY_SLUG_QUERY = defineQuery(`
       portrait
     },
     schedule,
-    location,
-    socialLinks
+    "ubicacion": location,
+    "descripcion": description,
+    "redes": socialLinks
   }
 `);
 
@@ -744,90 +746,28 @@ export async function getProximoEventoDestacado() {
   return sanity.fetch(PROXIMO_EVENTO_DESTACADO_QUERY);
 }
 
-/** Consulta tipada GROQ para mapa de escuelas en portada */
-export const ESCUELAS_MAPA_QUERY = defineQuery(`
-  *[_type == "club" && active == true] | order(region asc, name asc) {
-    _id,
-    "nombre": name,
-    slug,
-    "ciudad": city,
-    region,
-    "ubicacion": location,
-    "logoUrl": logo.asset->url
+interface ClubEditorial {
+  coreClubId: string;
+  slug?: { current: string };
+  ubicacion?: { lat: number; lng: number };
+  foto?: unknown;
+  email?: string;
+  whatsapp?: string;
+  president?: { _id: string; name: string; dan?: number | null; legacyTitle?: string | null } | null;
+}
+
+export async function getClubEditorial(ids: string[]): Promise<Map<string, ClubEditorial>> {
+  if (!ids.length) return new Map();
+  try {
+    const content = await sanity.fetch<ClubEditorial[]>(`*[_type == "club" && active == true && coreClubId in $ids] | order(_id asc) {
+      coreClubId, slug, "ubicacion": location, "foto": coverImage,
+      "email": contactEmail, whatsapp, president->{_id,name,dan,legacyTitle}
+    }`, { ids });
+    return new Map(content.map((item) => [item.coreClubId, item]));
+  } catch (cause) {
+    console.error('No se pudo cargar el contenido editorial de clubes.', cause instanceof Error ? cause.name : 'Error');
+    return new Map();
   }
-`);
-
-/** Obtener sólo los campos necesarios para el mapa de la portada. */
-export async function getEscuelasPorRegion() {
-  return sanity.fetch<Array<{
-    _id: string; nombre: string; slug?: {current: string}; ciudad?: string;
-    region?: string; ubicacion?: {lat?: number; lng?: number}; logoUrl?: string;
-  }>>(ESCUELAS_MAPA_QUERY);
-}
-
-export interface FiltrosEscuelas {
-  busqueda: string;
-  ciudad: string;
-  region: string;
-  pagina: number;
-}
-
-const FILTRO_CLUBES = `*[_type == "club" && active == true
-  && ($region == "" || coalesce(region, "Sin región") == $region)
-  && ($ciudad == "" || city == $ciudad)
-  && ($busqueda == "" || name match $patron || city match $patron || region match $patron)]`;
-
-/** Obtiene una página de escuelas, su total y las ubicaciones disponibles sin enviar todas las fichas. */
-export async function getDirectorioEscuelas(filtros: FiltrosEscuelas, porPagina = 6) {
-  const {busqueda, ciudad, region, pagina} = filtros;
-  const params = {busqueda, ciudad, region, patron: `*${busqueda.replace(/[\*?]/g, ' ').trim()}*`};
-  const inicio = (pagina - 1) * porPagina;
-  return sanity.fetch<{
-    total: number;
-    escuelas: Array<{
-      _id: string;
-      nombre: string;
-      slug?: {current: string};
-      instructor?: string;
-      president?: {
-        _id: string;
-        name: string;
-        dan?: number | null;
-        legacyTitle?: string | null;
-      } | null;
-      ciudad?: string;
-      region?: string;
-      foto?: unknown;
-      logo?: unknown;
-      email?: string;
-      whatsapp?: string;
-    }>;
-    ubicaciones: Array<{ciudad?: string; region?: string}>;
-  }>(`{
-    "total": count(${FILTRO_CLUBES}),
-    "escuelas": ${FILTRO_CLUBES} | order(name asc) [${inicio}...${inicio + porPagina}] {
-      _id,
-      "nombre": name,
-      slug,
-      "instructor": president->name,
-      president-> {
-        _id,
-        name,
-        dan,
-        legacyTitle
-      },
-      "ciudad": city,
-      region,
-      "foto": coverImage,
-      logo,
-      "email": contactEmail,
-      whatsapp
-    },
-    "ubicaciones": *[_type == "club" && active == true] {
-      "ciudad": city,
-      region
-    }
-  }`, params);
 }
 
 /** Consulta tipada GROQ para posts destacados del blog */

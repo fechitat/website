@@ -8,22 +8,25 @@
   "scripts": {
     "dev": "astro dev",
     "build": "astro build",
+    "deploy:cf": "astro build && wrangler deploy --config dist/server/wrangler.json",
     "test": "node --experimental-strip-types --test tests/*.test.ts",
     "typegen": "pnpm --dir sanity typegen",
     "preview": "astro preview",
     "astro": "astro"
   },
   "dependencies": {
+    "@astrojs/cloudflare": "^14.4.8",
     "@astrojs/sitemap": "^3.7.3",
-    "@astrojs/vercel": "^11.0.5",
     "@sanity/client": "^7.26.2",
     "@sanity/image-url": "^2.1.1",
     "@tailwindcss/vite": "^4.3.3",
-    "@vercel/og": "^1.0.1",
     "astro": "^7.2.0",
     "cuelume": "^0.2.8",
     "groq": "^6.23.0",
     "leaflet": "^1.9.4",
     "tailwindcss": "^4.3.3"
+  },
+  "devDependencies": {
+    "wrangler": "^4.164.0"
   }
 }

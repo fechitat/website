@@ -1,15 +1,16 @@
 // @ts-check
 import { defineConfig } from 'astro/config';
 import tailwindcss from '@tailwindcss/vite';
-import vercel from '@astrojs/vercel';
+import cloudflare from '@astrojs/cloudflare';
 import sitemap from '@astrojs/sitemap';
 
 // https://astro.build/config
 export default defineConfig({
-  site: 'https://fechitat-website.vercel.app',
+  site: 'https://fechitat-website.pages.dev',
   output: 'server',
-  adapter: vercel({
-    isr: true,
+  adapter: cloudflare({
+    prerenderEnvironment: 'node',
+    imageService: 'passthrough',
   }),
   prefetch: {
     prefetchAll: true,
@@ -28,7 +29,7 @@ export default defineConfig({
   },
   integrations: [
     sitemap({
-      customSitemaps: ['https://fechitat-website.vercel.app/blog-sitemap.xml'],
+      customSitemaps: ['https://fechitat-website.pages.dev/blog-sitemap.xml'],
       filter: (page) =>
         ![
           '/federacion/documentos', '/recursos/formacion', '/recursos/herramientas',
