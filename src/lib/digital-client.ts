@@ -92,7 +92,10 @@ export function createDigitalClient({ origin, token, scopes, fetcher = fetch, no
       if (response.status >= 500 || response.status === 429) return failure('unavailable');
       let data: T;
       if (response.status === 404) {
-        if (notFound) return { status: 'available', data: notFound.data };
+        if (notFound) {
+          cache.delete(key);
+          return { status: 'available', data: notFound.data };
+        }
         return failure('contract-error');
       }
       if (!response.ok || !/^application\/json(?:;|$)/i.test(response.headers.get('content-type') ?? '')) return failure('contract-error');

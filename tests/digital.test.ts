@@ -50,10 +50,10 @@ test('despublicación, revocación, redirección y error de contrato no reactiva
   now += DIGITAL_FRESH_MS;
   status = 404;
   assert.deepEqual(await client.request(detail), { status: 'available', data: [] });
-  status = 403;
-  assert.deepEqual(await client.request(list), { status: 'invalid-credentials' });
   status = 503;
   assert.deepEqual(await client.request(detail), { status: 'unavailable' });
+  status = 403;
+  assert.deepEqual(await client.request(list), { status: 'invalid-credentials' });
   status = 302;
   assert.deepEqual(await client.request(list), { status: 'contract-error' });
   const disabled = createDigitalClient({ origin });
