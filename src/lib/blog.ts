@@ -1,89 +1,82 @@
 import {
-  getBlogPostBySlug as getSanityPostBySlug,
-  getBlogPosts as getSanityPosts,
-  getBlogPostsDestacados as getSanityFeatured,
-  getTotalBlogPosts as getSanityCount,
-} from './sanityQueries.ts';
-import {
-  getWordPressBlogPostBySlug,
-  getWordPressBlogPosts,
-  getWordPressBlogCount,
-  getWordPressFeaturedPosts,
-  type BlogPost,
-} from './wordpress.ts';
+  getEditorialPost,
+  getEditorialPage,
+  getLatestNews,
+  getEditorialRelatedPosts,
+  getEditorialSitemap,
+  usesDigitalEditorial,
+  type EditorialFilters,
+} from './editorial.ts';
 
-export interface PublicBlogPost extends BlogPost {
-  imagen?: unknown;
-  contenido?: unknown;
-  tipo?: import('./digital-contracts.ts').PostType;
-  categoriaNombre?: string;
-  seoTitulo?: string;
-  seoDescripcion?: string;
-}
+export type PublicBlogPost = Awaited<ReturnType<typeof getEditorialPost>>;
 
 /**
- * Determina el proveedor editorial activo para noticias.
- * @returns Si se configuró WordPress en el servidor.
+ * Verifica si el contenido editorial proviene de FECHITAT Digital.
+ * @returns true siempre (Digital es la única fuente).
  */
-export function isWordPressBlogEnabled(): boolean {
-  return Boolean(process.env.WORDPRESS_URL);
+export function isDigitalEditorialEnabled(): boolean {
+  return true;
 }
 
 /**
- * Recupera una página de noticias del proveedor activo.
+ * Recupera una página de publicaciones desde Digital.
  * @param page Número de página desde 1.
  * @param perPage Entradas por página.
- * @returns Noticias públicas.
- * @throws Error si el proveedor no responde.
+ * @param filters Filtros opcionales (tipo, categoría, fechas, destacadas).
+ * @returns Página de publicaciones, total y categorías disponibles.
+ * @throws Error si Digital no responde y no hay caché válida.
  */
-export async function getBlogPosts(page = 1, perPage = 12): Promise<PublicBlogPost[]> {
-  return isWordPressBlogEnabled()
-    ? getWordPressBlogPosts(page, perPage)
-    : getSanityPosts(page, perPage);
+export async function getBlogPosts(page = 1, perPage = 12, filters: EditorialFilters = {}): Promise<PublicBlogPost[]> {
+  const result = await getEditorialPage(page, filters);
+  return result.posts;
 }
 
 /**
- * Recupera el inventario editorial completo, sin limitarlo a la primera página.
- * @returns Todos los artículos publicados del proveedor configurado.
- * @throws Error si falla el recuento o alguna página del proveedor.
+ * Recupera el inventario editorial completo para sitemap.
+ * @returns Todas las publicaciones publicadas.
+ * @throws Error si Digital no responde.
  */
 export async function getAllBlogPosts(): Promise<PublicBlogPost[]> {
-  const total = await getTotalBlogPosts();
-  const posts: PublicBlogPost[] = [];
-  for (let page = 1; page <= Math.ceil(total / 100); page++) {
-    posts.push(...await getBlogPosts(page, 100));
-  }
-  return posts;
+  return getEditorialSitemap();
 }
 
 /**
- * Cuenta noticias publicadas del proveedor activo.
- * @returns Cantidad de noticias.
- * @throws Error si el proveedor no responde.
+ * Cuenta publicaciones publicadas en Digital.
+ * @returns Total de publicaciones.
+ * @throws Error si Digital no responde.
  */
 export async function getTotalBlogPosts(): Promise<number> {
-  return isWordPressBlogEnabled() ? getWordPressBlogCount() : getSanityCount();
+  const result = await getEditorialPage(1, {});
+  return result.total;
 }
 
 /**
- * Busca una noticia pública por slug en el proveedor activo.
- * @param slug Slug de la noticia.
- * @returns Noticia o null si no se encuentra.
- * @throws Error si el proveedor no responde.
+ * Busca una publicación por slug en Digital.
+ * @param slug Slug de la publicación.
+ * @returns Publicación o null si no existe.
+ * @throws Error si Digital no responde.
  */
 export async function getBlogPostBySlug(slug: string): Promise<PublicBlogPost | null> {
-  return isWordPressBlogEnabled()
-    ? getWordPressBlogPostBySlug(slug)
-    : getSanityPostBySlug(slug);
+  return getEditorialPost(slug);
 }
 
 /**
- * Recupera noticias destacadas del proveedor activo.
- * @returns Noticias marcadas como destacadas.
- * @throws Error si el proveedor no responde.
+ * Recupera publicaciones destacadas desde Digital.
+ * @returns Publicaciones marcadas como destacadas.
+ * @throws Error si Digital no responde.
  */
 export async function getBlogPostsDestacados(): Promise<PublicBlogPost[]> {
-  if (!isWordPressBlogEnabled()) return getSanityFeatured();
-  const featured = await getWordPressFeaturedPosts();
-  return featured.length > 0 ? featured : getWordPressBlogPosts(1, 3);
+  return getLatestNews();
 }
+
+/**
+ * Recupera publicaciones relacionadas desde Digital.
+ * @param post Publicación de referencia.
+ * @returns Publicaciones relacionadas (máx. 3).
+ * @throws Error si Digital no responde.
+ */
+export async function getRelatedPosts(post: PublicBlogPost): Promise<PublicBlogPost[]> {
+  return getEditorialRelatedPosts(post);
+}
+
+export { usesDigitalEditorial, type EditorialFilters } from './editorial.ts';

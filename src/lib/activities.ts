@@ -75,6 +75,32 @@ export async function getActivitySitemap(): Promise<{ slug: string; updatedAt: s
 }
 
 function compactDate(date: string): string { return date.replaceAll('-', ''); }
+export interface DigitalDocument {
+  title: string;
+  url: string;
+  kind: string;
+  issuer: string;
+  version: string | null;
+  validFrom: string | null;
+  validUntil: string | null;
+}
+
+export async function getPublicDocuments(): Promise<DigitalDocument[]> {
+  return digitalData(await digital.request({ scope: 'references', path: `/v1/public/references`, parse: (payload) => {
+    const data = payload.data ?? payload;
+    if (!Array.isArray(data)) return [];
+    return data.map((item) => ({
+      title: item.title,
+      url: item.url,
+      kind: item.kind,
+      issuer: item.issuer,
+      version: item.version ?? null,
+      validFrom: item.valid_from ?? null,
+      validUntil: item.valid_until ?? null,
+    })).filter((d) => d.url);
+  } }));
+}
+
 export function activityCalendarUrl(activity: DigitalActivity): string | undefined {
   if (activity.state === 'cancelled' || activity.state === 'completed' || activity.timing === 'date_only') return;
   let start = compactDate(activity.startDate);

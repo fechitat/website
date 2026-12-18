@@ -1,5 +1,4 @@
 ---
-import { urlFor } from '../lib/sanity';
 import UIcon from './icons/UIcon.astro';
 import Button from './ui/Button.astro';
 import Card from './ui/Card.astro';
@@ -37,6 +36,19 @@ const instructor = escuela.president ? formatPersonFullName(escuela.president) :
 const ciudad = escuela.ciudad;
 const region = regionNombre || escuela.region || '';
 const whatsappUrl = escuela.whatsapp ? buildWhatsAppUrl(escuela.whatsapp) : null;
+
+// Helper para convertir referencias de Sanity a URLs directas de CDN
+const getSanityImageUrl = (ref: any): string | null => {
+  if (!ref) return null;
+  const refStr = typeof ref === 'string' ? ref : ref._ref;
+  if (!refStr) return null;
+  return `https://cdn.sanity.io/images/wyg7m2t0/production/${refStr.replace('image-', '').replace('-', '/')}.jpg`;
+};
+
+const fotoUrl = escuela.foto ? getSanityImageUrl(escuela.foto) : null;
+const fotoPortada = fotoUrl
+  ? `https://cdn.sanity.io/images/wyg7m2t0/production/${escuela.foto._ref?.replace('image-', '').replace('-', '/')}.jpg`
+  : null;
 ---
 
 <Card
@@ -49,11 +61,11 @@ const whatsappUrl = escuela.whatsapp ? buildWhatsAppUrl(escuela.whatsapp) : null
 >
   <div>
     {/* Portada / foto de la escuela */}
-    {escuela.foto ? (
+    {fotoPortada ? (
       slug ? (
         <a href={`/escuelas/${slug}`} class="block aspect-video overflow-hidden group">
           <img
-            src={urlFor(escuela.foto).width(800).auto('format').url()}
+            src={fotoPortada}
             alt={`Escuela ${escuela.nombre}`}
             loading="lazy"
             decoding="async"
@@ -63,7 +75,7 @@ const whatsappUrl = escuela.whatsapp ? buildWhatsAppUrl(escuela.whatsapp) : null
       ) : (
         <div class="aspect-video overflow-hidden">
           <img
-            src={urlFor(escuela.foto).width(800).auto('format').url()}
+            src={fotoPortada}
             alt={`Escuela ${escuela.nombre}`}
             loading="lazy"
             decoding="async"

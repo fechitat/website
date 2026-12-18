@@ -27,6 +27,9 @@ pnpm-debug.log*
 .turbo/
 *.log
 
+# supabase local state
+supabase/.temp/
+
 # audit and backups
 .audit/
 backups/

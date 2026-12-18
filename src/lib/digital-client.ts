@@ -91,12 +91,13 @@ export function createDigitalClient({ origin, token, scopes, fetcher = fetch, no
       if (response.status === 401 || response.status === 403) return failure('invalid-credentials');
       if (response.status >= 500 || response.status === 429) return failure('unavailable');
       let data: T;
-      if (response.status === 404 && notFound) data = notFound.data;
-      else {
-        if (!response.ok || !/^application\/json(?:;|$)/i.test(response.headers.get('content-type') ?? '')) return failure('contract-error');
-        try { data = parse(await response.json()); }
-        catch { return failure('contract-error'); }
+      if (response.status === 404) {
+        if (notFound) return { status: 'available', data: notFound.data };
+        return failure('contract-error');
       }
+      if (!response.ok || !/^application\/json(?:;|$)/i.test(response.headers.get('content-type') ?? '')) return failure('contract-error');
+      try { data = parse(await response.json()); }
+      catch { return failure('contract-error'); }
       cache.delete(key);
       cache.set(key, { data, checkedAt: now(), retryAfter: 0 });
       if (cache.size > CACHE_LIMIT) {

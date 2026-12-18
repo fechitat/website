@@ -1,4 +1,4 @@
-import type { BlogPost } from '../../lib/wordpress.ts';
+import type { PublicBlogPost } from '../../lib/blog.ts';
 
 export interface CatalogOption {
   id: string;
@@ -179,7 +179,7 @@ function editorialFields(source: CatalogEditorialFields): Partial<CatalogResourc
  * @param post Artículo del proveedor activo, con imagen resuelta si existe.
  * @returns Recurso de formato artículo con sus metadatos de catálogo.
  */
-export function articleToResource(post: BlogPost & CatalogEditorialFields): CatalogResource {
+export function articleToResource(post: PublicBlogPost & CatalogEditorialFields): CatalogResource {
   const category = getResourceCategory(post.categorias?.find((value) => value && normalizeSearchText(value) !== 'eventos') ?? 'noticias');
   return {
     ...editorialFields(post),

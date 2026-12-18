@@ -1,0 +1,12 @@
+{
+  "jovenes": [
+    { "key": "blackBelts", "label": "Cinturones negros", "valor": 52, "sufijo": "+", "showOn": ["home", "jovenes"] },
+    { "key": "activeCompetitors", "label": "Competidores activos", "valor": 168, "sufijo": "+", "showOn": ["home", "jovenes"] },
+    { "key": "worldMedals", "label": "Medallas mundiales", "valor": 3, "sufijo": "", "showOn": ["jovenes"] },
+    { "key": "bestAchievement", "label": "Lugar mundial", "valor": "3.er", "sufijo": "", "showOn": ["jovenes"] }
+  ],
+  "home": [
+    { "key": "blackBelts", "label": "Cinturones negros", "valor": 52, "sufijo": "+", "showOn": ["home", "jovenes"] },
+    { "key": "activeCompetitors", "label": "Competidores activos", "valor": 168, "sufijo": "+", "showOn": ["home", "jovenes"] }
+  ]
+}

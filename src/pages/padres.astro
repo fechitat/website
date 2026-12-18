@@ -3,10 +3,10 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import Tag from '../components/Tag.astro';
 import PageHero from '../components/PageHero.astro';
 import { img } from '../lib/imagenes';
-import { getTestimonios } from '../lib/sanityQueries';
+import testimoniosData from '../data/testimonios.json' assert { type: 'json' };
 
-export const prerender = true;
-export const revalidate = 3600;
+export const prerender = false;
+Astro.response.headers.set('Cache-Control', 'no-store');
 
 const titulo = 'Para padres — FECHITAT';
 const descripcion =
@@ -19,8 +19,7 @@ const beneficios = [
   { etiqueta: 'Condición física', variante: 'default', texto: 'Coordinación, flexibilidad y resistencia, con progresiones adecuadas a cada edad.' },
 ];
 
-// Datos de Sanity
-const testimonios = await getTestimonios();
+const testimonios = testimoniosData;
 
 const faqs = [
   { pregunta: '¿A qué edad puede empezar mi hijo/a?', respuesta: 'Recibimos alumnos desde los 5 años en clases infantiles, con progresiones adaptadas a cada etapa de desarrollo.' },

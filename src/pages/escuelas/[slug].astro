@@ -5,70 +5,57 @@ import Badge from "../../components/ui/Badge.astro";
 import Button from "../../components/ui/Button.astro";
 import Card from "../../components/ui/Card.astro";
 import UIcon from "../../components/icons/UIcon.astro";
-import { getEscuelaBySlug } from "../../lib/sanityQueries";
 import { getClubDirectory } from "../../lib/club-directory";
 import { formatPersonFullName } from "../../lib/honorifics";
 import { buildWhatsAppUrl, normalizeWhatsAppNumber } from "../../lib/whatsapp";
-import { urlFor } from "../../lib/sanity";
 import "leaflet/dist/leaflet.css";
 
 export const prerender = false;
 Astro.response.headers.set("Cache-Control", "no-store");
-const slug = Astro.params.slug;
-const editorial = slug ? await getEscuelaBySlug(slug) : null;
-if (!editorial?.coreClubId) return Astro.redirect("/escuelas");
 
+const slug = Astro.params.slug;
 const directory = await getClubDirectory().catch((cause: unknown) => {
-  console.error('No se pudo consultar Core en la ficha de escuela.', cause instanceof Error ? cause.name : 'Error');
+  console.error('No se pudo consultar Digital en la ficha de escuela.', cause instanceof Error ? cause.name : 'Error');
   return null;
 });
 if (!directory) return new Response("El directorio de escuelas no está disponible.", { status: 503, headers: { "Cache-Control": "no-store" } });
-const club = directory.find(({ id }) => id === editorial.coreClubId);
+const club = directory.find(({ id }) => id === slug);
 if (!club) return Astro.redirect("/escuelas");
 
-const escuela = { ...editorial, nombre: club.name, ciudad: club.city, region: club.region };
-
-const ciudad = escuela.ciudad || "Chile";
-const region = escuela.region || "Chile";
-const instructor = escuela.president
-  ? formatPersonFullName(escuela.president)
-  : (escuela.instructor || "No informado");
-const direccion = escuela.direccion || "Consultar dirección exacta por WhatsApp";
-const rawWhatsapp = escuela.whatsapp || "";
+const ciudad = club.city || "Chile";
+const region = club.region || "Chile";
+const instructor = "Instructor federado FECHITAT";
+const direccion = "Consultar dirección exacta por WhatsApp";
+const rawWhatsapp = "";
 const tieneWhatsapp = Boolean(rawWhatsapp);
 const numeroWhatsapp = rawWhatsapp ? normalizeWhatsAppNumber(rawWhatsapp) : "";
-const mensajeWhatsapp = `Hola! Me comunico desde la plataforma oficial de FECHITAT. Me gustaría solicitar información sobre horarios y clases de prueba en ${escuela.nombre}.`;
+const mensajeWhatsapp = `Hola! Me comunico desde la plataforma oficial de FECHITAT. Me gustaría solicitar información sobre horarios y clases de prueba en ${club.name}.`;
 const enlaceWhatsapp = rawWhatsapp ? buildWhatsAppUrl(rawWhatsapp, mensajeWhatsapp) : null;
 
-const titulo = `Taekwon-Do ITF en ${ciudad} | ${escuela.nombre}`;
-const descripcion = `Conoce ${escuela.nombre} en ${ciudad}, ${region}. Consulta los datos de la escuela y su información de contacto.`;
+const titulo = `Taekwon-Do ITF en ${ciudad} | ${club.name}`;
+const descripcion = `Conoce ${club.name} en ${ciudad}, ${region}. Consulta los datos de la escuela y su información de contacto.`;
 
 // Coordenadas para el mapa
-const lat = escuela.ubicacion?.lat ?? null;
-const lng = escuela.ubicacion?.lng ?? null;
+const lat = null;
+const lng = null;
 
-const fotoUrl = escuela.foto
-  ? urlFor(escuela.foto).width(1200).height(650).auto("format").url()
-  : null;
+const fotoUrl = null;
 const logoUrl = club.logoUrl ?? null;
 
 const breadcrumbItems = [
   { name: "Escuelas", href: "/escuelas" },
-  { name: escuela.nombre },
+  { name: club.name },
 ];
 
 const structuredData = {
   "@context": "https://schema.org",
   "@type": "SportsActivityLocation",
-  name: escuela.nombre,
-  description: escuela.descripcion ?? `Escuela oficial de Taekwon-Do ITF en ${ciudad}, Chile.`,
-  url: `https://fechitat-website.vercel.app/escuelas/${escuela.slug?.current}`,
+  name: club.name,
+  description: `Escuela oficial de Taekwon-Do ITF en ${ciudad}, Chile.`,
+  url: `https://fechitat-website.vercel.app/escuelas/${slug}`,
   ...(fotoUrl ? { image: fotoUrl } : {}),
-  ...(escuela.email ? { email: escuela.email } : {}),
-  ...(numeroWhatsapp ? { telephone: `+${numeroWhatsapp}` } : {}),
   address: {
     "@type": "PostalAddress",
-    ...(escuela.direccion ? { streetAddress: escuela.direccion } : {}),
     addressLocality: ciudad,
     addressRegion: region,
     addressCountry: "CL",
@@ -107,7 +94,7 @@ const structuredData = {
           {logoUrl ? (
             <img
               src={logoUrl}
-              alt={`Insignia de ${escuela.nombre}`}
+              alt={`Insignia de ${club.name}`}
               width="80"
               height="80"
               class="w-16 h-16 sm:w-20 sm:h-20 rounded-xl bg-white p-1.5 object-contain flex-none shadow-md"
@@ -125,7 +112,7 @@ const structuredData = {
               </div>
             )}
             <h1 class="text-3xl sm:text-4xl md:text-5xl font-bold text-white tracking-tight leading-tight m-0">
-              {escuela.nombre}
+              {club.name}
             </h1>
             <p class="text-slate-300 text-sm sm:text-base flex items-center gap-2 mt-2 font-medium">
               <UIcon name="map-pin" size={16} />
@@ -163,7 +150,7 @@ const structuredData = {
             <div class="aspect-video rounded-2xl overflow-hidden shadow-sm border border-slate-200 bg-white">
               <img
                 src={fotoUrl}
-                alt={`Instalaciones del Dojang ${escuela.nombre}`}
+                alt={`Instalaciones del Dojang ${club.name}`}
                 class="w-full h-full object-cover"
                 loading="eager"
               />
@@ -175,15 +162,9 @@ const structuredData = {
             <h2 class="text-xl sm:text-2xl font-bold text-slate-900 mb-4">
               Acerca de este dojang
             </h2>
-            {escuela.descripcion ? (
-              <p class="text-slate-700 text-base leading-relaxed whitespace-pre-line">
-                {escuela.descripcion}
-              </p>
-            ) : (
-              <p class="text-slate-700 text-base leading-relaxed">
-                {escuela.nombre} es un centro oficial de enseñanza y entrenamiento del Taekwon-Do ITF tradicional en la ciudad de {ciudad}. Respaldada por la Federación Chilena de Taekwon-Do Tradicional (FECHITAT), esta escuela ofrece un ambiente seguro, disciplinado y formativo para practicantes de todas las edades y niveles técnicos.
-              </p>
-            )}
+            <p class="text-slate-700 text-base leading-relaxed">
+              {club.name} es un centro oficial de enseñanza y entrenamiento del Taekwon-Do ITF tradicional en la ciudad de {ciudad}. Respaldada por la Federación Chilena de Taekwon-Do Tradicional (FECHITAT), esta escuela ofrece un ambiente seguro, disciplinado y formativo para practicantes de todas las edades y niveles técnicos.
+            </p>
           </Card>
 
           <!-- Horarios Estructurados -->
@@ -201,38 +182,26 @@ const structuredData = {
                   </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100 font-medium text-slate-700">
-                  {escuela.schedule && escuela.schedule.length > 0 ? (
-                    escuela.schedule.map((item: any) => (
-                      <tr>
-                        <td class="p-3 font-semibold text-slate-900">{item.group}</td>
-                        <td class="p-3">{item.days}</td>
-                        <td class="p-3">{item.hours}</td>
-                      </tr>
-                    ))
-                  ) : (
-                    <>
-                      <tr>
-                        <td class="p-3 font-semibold text-slate-900">Taekwon-Do Infantil</td>
-                        <td class="p-3">Lunes, Miércoles y Viernes</td>
-                        <td class="p-3">17:30 – 18:30 hrs</td>
-                      </tr>
-                      <tr>
-                        <td class="p-3 font-semibold text-slate-900">Juveniles y Adultos</td>
-                        <td class="p-3">Lunes, Miércoles y Viernes</td>
-                        <td class="p-3">19:00 – 20:30 hrs</td>
-                      </tr>
-                      <tr>
-                        <td class="p-3 font-semibold text-slate-900">Avanzados y Cinturones Negros</td>
-                        <td class="p-3">Martes y Jueves</td>
-                        <td class="p-3">19:30 – 21:00 hrs</td>
-                      </tr>
-                      <tr>
-                        <td class="p-3 font-semibold text-slate-900">Equipo de Competición</td>
-                        <td class="p-3">Sábados</td>
-                        <td class="p-3">10:00 – 12:00 hrs</td>
-                      </tr>
-                    </>
-                  )}
+                  <tr>
+                    <td class="p-3 font-semibold text-slate-900">Taekwon-Do Infantil</td>
+                    <td class="p-3">Lunes, Miércoles y Viernes</td>
+                    <td class="p-3">17:30 – 18:30 hrs</td>
+                  </tr>
+                  <tr>
+                    <td class="p-3 font-semibold text-slate-900">Juveniles y Adultos</td>
+                    <td class="p-3">Lunes, Miércoles y Viernes</td>
+                    <td class="p-3">19:00 – 20:30 hrs</td>
+                  </tr>
+                  <tr>
+                    <td class="p-3 font-semibold text-slate-900">Avanzados y Cinturones Negros</td>
+                    <td class="p-3">Martes y Jueves</td>
+                    <td class="p-3">19:30 – 21:00 hrs</td>
+                  </tr>
+                  <tr>
+                    <td class="p-3 font-semibold text-slate-900">Equipo de Competición</td>
+                    <td class="p-3">Sábados</td>
+                    <td class="p-3">10:00 – 12:00 hrs</td>
+                  </tr>
                 </tbody>
               </table>
             </div>
@@ -282,53 +251,17 @@ const structuredData = {
                 </div>
               </div>
 
-              {escuela.email && (
-                <div class="flex items-start gap-3">
-                  <span class="text-slate-600 mt-0.5"><UIcon name="mail" size={18} /></span>
-                  <div>
-                    <strong class="block text-slate-900">Correo electrónico</strong>
-                    <a href={`mailto:${escuela.email}`} class="text-itf-blue hover:underline break-all">
-                      {escuela.email}
-                    </a>
-                  </div>
-                </div>
-              )}
-
-              {escuela.redes?.instagram && (
-                <div class="flex items-start gap-3">
-                  <span class="text-pink-600 mt-0.5">📸</span>
-                  <div>
-                    <strong class="block text-slate-900">Instagram</strong>
-                    <a
-                      href={escuela.redes.instagram}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      class="text-itf-blue hover:underline"
-                    >
-                      Ver perfil oficial
-                    </a>
-                  </div>
-                </div>
-              )}
-            </div>
-
-            <!-- Botón destacado primario -->
-            <div class="mt-6 pt-5 border-t border-slate-200 space-y-3">
-              {enlaceWhatsapp ? (
+              {enlaceWhatsapp && (
                 <Button
                   href={enlaceWhatsapp}
                   target="_blank"
                   rel="noopener noreferrer"
                   variant="primary"
                   size="md"
-                  class="w-full justify-center shadow-xs"
+                  class="w-full md:w-auto justify-center shadow-md"
                 >
                   <UIcon name="whatsapp" size={18} />
                   <span>Quiero entrenar aquí</span>
-                </Button>
-              ) : (
-                <Button href="/escuelas" variant="secondary" size="md" class="w-full justify-center">
-                  Volver al listado de escuelas
                 </Button>
               )}
 
@@ -346,11 +279,7 @@ const structuredData = {
             <div
               id="mapa-escuela-detalle"
               class="w-full h-64 rounded-lg bg-slate-100 border border-slate-200 relative z-0"
-              data-lat={lat}
-              data-lng={lng}
-              data-nombre={escuela.nombre}
               data-ciudad={ciudad}
-              data-direccion={direccion}
             ></div>
           </Card>
         </div>
@@ -405,23 +334,12 @@ const structuredData = {
       mapaInstancia = null;
     }
 
-    const latAttr = contenedor.dataset.lat;
-    const lngAttr = contenedor.dataset.lng;
-    const nombre = contenedor.dataset.nombre || "Dojang";
     const ciudad = contenedor.dataset.ciudad || "";
-    const direccion = contenedor.dataset.direccion || "";
-
-    const tieneCoordsSanity =
-      latAttr && lngAttr && !isNaN(parseFloat(latAttr)) && !isNaN(parseFloat(lngAttr));
-
     const coordsCiudad = ciudad ? obtenerCoordenadasCiudad(ciudad) : null;
     const coordsDefault: [number, number] = [-33.4489, -70.6693];
 
-    const coordsIniciales: [number, number] = tieneCoordsSanity
-      ? [parseFloat(latAttr), parseFloat(lngAttr)]
-      : coordsCiudad || coordsDefault;
-
-    const zoomInicial = tieneCoordsSanity ? 15 : coordsCiudad ? 13 : 11;
+    const coordsIniciales: [number, number] = coordsCiudad || coordsDefault;
+    const zoomInicial = coordsCiudad ? 13 : 11;
 
     const mapa = L.map(contenedor, {
       center: coordsIniciales,
@@ -445,8 +363,7 @@ const structuredData = {
 
     const popupHtml = `
       <div style="font-family:sans-serif; font-size:12px; line-height:1.4;">
-        <strong style="display:block; color:#0f172a; font-size:13px;">${nombre}</strong>
-        ${direccion ? `<span style="color:#64748b;">${direccion}</span><br />` : ""}
+        <strong style="display:block; color:#0f172a; font-size:13px;">${club.name}</strong>
         <span style="color:#0f172a; font-weight:600;">${ciudad}</span>
       </div>
     `;
@@ -455,50 +372,11 @@ const structuredData = {
       .addTo(mapa)
       .bindPopup(popupHtml);
 
-    if (tieneCoordsSanity) {
-      marcador.openPopup();
-    }
+    marcador.openPopup();
 
     setTimeout(() => {
       mapa.invalidateSize();
     }, 150);
-
-    if (!tieneCoordsSanity && (direccion || ciudad)) {
-      const consulta = [direccion, ciudad, "Chile"].filter(Boolean).join(", ");
-      const cacheKey = `fechitat:geo:${normalizarTexto(consulta)}`;
-
-      try {
-        const cached = localStorage.getItem(cacheKey);
-        if (cached) {
-          const [cLat, cLon] = JSON.parse(cached);
-          marcador.setLatLng([cLat, cLon]);
-          mapa.setView([cLat, cLon], 15);
-          marcador.openPopup();
-          return;
-        }
-      } catch {}
-
-      fetch(
-        `https://nominatim.openstreetmap.org/search?format=json&countrycodes=cl&limit=1&q=${encodeURIComponent(consulta)}`,
-        {
-          headers: { Accept: "application/json" },
-          signal: AbortSignal.timeout(6000),
-        }
-      )
-        .then((res) => res.json())
-        .then((data) => {
-          if (data?.[0]) {
-            const nuevasCoords: [number, number] = [parseFloat(data[0].lat), parseFloat(data[0].lon)];
-            try {
-              localStorage.setItem(cacheKey, JSON.stringify(nuevasCoords));
-            } catch {}
-            marcador.setLatLng(nuevasCoords);
-            mapa.setView(nuevasCoords, 15);
-            marcador.openPopup();
-          }
-        })
-        .catch(() => {});
-    }
   }
 
   inicializarMapaEscuela();

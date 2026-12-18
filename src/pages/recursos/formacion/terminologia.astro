@@ -2,12 +2,12 @@
 import BaseLayout from '../../../layouts/BaseLayout.astro';
 import PageHero from '../../../components/PageHero.astro';
 import UIcon from '../../../components/icons/UIcon.astro';
-import { getTerminosGlosario } from '../../../lib/sanityQueries';
+import terminosData from '../../../data/terminos.json' assert { type: 'json' };
 
-export const prerender = true;
-export const revalidate = 3600;
+export const prerender = false;
+Astro.response.headers.set('Cache-Control', 'no-store');
 
-const terminos = await getTerminosGlosario();
+const terminos = terminosData;
 
 const ordenCategorias = ['Todos', 'Comandos', 'Posiciones', 'Técnica', 'Grados', 'Números', 'Zonas', 'General'];
 const categoriasPresentes = [...new Set(terminos.map((t) => t.categoria).filter(Boolean))];

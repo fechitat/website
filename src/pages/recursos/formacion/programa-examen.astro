@@ -1,10 +1,9 @@
 ---
 import BaseLayout from '../../../layouts/BaseLayout.astro';
 import UIcon from '../../../components/icons/UIcon.astro';
-import { getProgramaExamen } from '../../../lib/sanityQueries';
 
-export const prerender = true;
-export const revalidate = 3600;
+export const prerender = false;
+Astro.response.headers.set('Cache-Control', 'no-store');
 
 const titulo = 'Examen — FECHITAT';
 const descripcion =
@@ -23,6 +22,9 @@ interface Grado {
   teoria: string[];
   defensaPersonal?: string[];
 }
+
+const descripcionPrograma =
+  'Diseñada y revisada por los Sabumnim Osvaldo Rojas y Javier Lillo, Directores Técnicos de FECHITAT. Cada grado incluye los requisitos de posiciones, técnicas, formas, combate, rotura y teoría.';
 
 const grados: Grado[] = [
   {
@@ -148,12 +150,7 @@ const grados: Grado[] = [
   },
 ];
 
-const descripcionPrograma =
-  'Diseñada y revisada por los Sabumnim Osvaldo Rojas y Javier Lillo, Directores Técnicos de FECHITAT. Cada grado incluye los requisitos de posiciones, técnicas, formas, combate, rotura y teoría.';
-const programaSanity = await getProgramaExamen();
-const programaVisible = programaSanity?.grados?.length
-  ? programaSanity
-  : { titulo: 'Programa de examinación FECHITAT', descripcion: descripcionPrograma, grados };
+const programaVisible = { titulo: 'Programa de examinación FECHITAT', descripcion: descripcionPrograma, grados };
 ---
 
 <BaseLayout title={titulo} description={descripcion} mostrarFooter={false}>

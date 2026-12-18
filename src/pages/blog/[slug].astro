@@ -7,7 +7,7 @@ import SocialShare from '../../components/SocialShare.astro';
 import { getEditorialPost, getRelatedPosts } from '../../lib/editorial';
 import NoticiaCard from '../../components/NoticiaCard.astro';
 import { POST_TYPES } from '../../lib/digital-contracts';
-import { urlFor } from '../../lib/sanity';
+
 import Badge from '../../components/ui/Badge.astro';
 import { articleToResource } from '../../features/recursos/catalogo';
 import { renderPortableText } from '../../lib/portableText';
@@ -36,7 +36,7 @@ const fecha = post.fecha
     })
   : null;
 
-const imagenUrl = post.imagenUrl || (post.imagen ? urlFor(post.imagen).width(1200).format('jpg').url() : undefined);
+const imagenUrl = post.imagenUrl;
 const imagenAlt = post.imagenAlt || post.titulo;
 const category = post.categoriaNombre ?? (post.tipo ? POST_TYPES[post.tipo] : articleToResource(post).category.label);
 const related = await getRelatedPosts(post).catch(() => []);

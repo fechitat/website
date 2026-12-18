@@ -1,5 +1,5 @@
-import { getCatalogEntries, getDocumentosOficiales } from '../../lib/sanityQueries.ts';
-import { documentToResource, entryToResource, type CatalogDocument, type CatalogResource } from './catalogo.ts';
+import { getPublicDocuments } from '../../lib/activities';
+import { documentToResource, type CatalogDocument, type CatalogResource } from './catalogo.ts';
 import { LOCAL_RESOURCES } from './recursos.ts';
 
 let cache: { data: CatalogResource[]; timestamp: number } | null = null;
@@ -10,10 +10,10 @@ export function clearCatalogCache(): void {
 }
 
 /**
- * Consolida guías, herramientas y documentos sin mezclar el blog.
+ * Consolida guías, herramientas y documentos desde Digital.
  * Utiliza caché en memoria para responder de forma instantánea fuera de tests.
- * @returns Recursos públicos y fichas despublicadas que sustituyen los destinos iniciales.
- * @throws Error si falla cualquiera de las fuentes; nunca devuelve un catálogo parcial como válido.
+ * @returns Recursos públicos combinando recursos locales y documentos de Digital.
+ * @throws Error si falla la fuente; nunca devuelve un catálogo parcial como válido.
  */
 export async function loadCatalogResources(): Promise<CatalogResource[]> {
   const isTest = process.env.NODE_ENV === 'test' || Boolean(process.env.ASTRO_TEST);
@@ -22,14 +22,17 @@ export async function loadCatalogResources(): Promise<CatalogResource[]> {
     return cache.data;
   }
 
-  const [documents, entries]: [CatalogDocument[], Awaited<ReturnType<typeof getCatalogEntries>>] = await Promise.all([
-    getDocumentosOficiales(), getCatalogEntries(),
-  ]);
+  const documents = await getPublicDocuments().catch((cause: unknown) => {
+    console.error('No se pudieron cargar los documentos desde Digital.', cause instanceof Error ? cause.name : 'Error');
+    return null;
+  });
+  if (!documents) throw new Error('No se pudo obtener el catálogo de documentos desde Digital.');
+
   const resources = new Map([
     ...LOCAL_RESOURCES,
     ...documents.map(documentToResource),
   ].map((resource) => [resource.id, resource]));
-  entries.map(entryToResource).forEach((resource) => resources.set(resource.id, resource));
+
   const finalResources = [...resources.values()].filter((resource) =>
     resource.id !== 'sonkal-itf' &&
     !resource.href.startsWith('/blog') &&

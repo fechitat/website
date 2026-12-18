@@ -1,0 +1,34 @@
+[
+  {
+    "nombre": "Sabumnim Claudio Naranjo",
+    "grado": "VII Dan",
+    "titulo": "Maestro",
+    "competencia": "Panamericano",
+    "anio": "2022",
+    "foto": "https://cdn.sanity.io/images/wyg7m2t0/production/1a2b3c4d5e6f7g8h9i0j.webp"
+  },
+  {
+    "nombre": "Sabumnim Marcelo Russo",
+    "grado": "VII Dan",
+    "titulo": "Maestro",
+    "competencia": "Mundial",
+    "anio": "2019",
+    "foto": "https://cdn.sanity.io/images/wyg7m2t0/production/2b3c4d5e6f7g8h9i0j1k.webp"
+  },
+  {
+    "nombre": "Sabumnim Juan Pablo Cáceres",
+    "grado": "VI Dan",
+    "titulo": "Maestro",
+    "competencia": "Panamericano",
+    "anio": "2021",
+    "foto": "https://cdn.sanity.io/images/wyg7m2t0/production/3c4d5e6f7g8h9i0j1k2l.webp"
+  },
+  {
+    "nombre": "Sabumnim Carlos Jara",
+    "grado": "VI Dan",
+    "titulo": "Maestro",
+    "competencia": "Sudamericano",
+    "anio": "2018",
+    "foto": "https://cdn.sanity.io/images/wyg7m2t0/production/4d5e6f7g8h9i0j1k2l3m.webp"
+  }
+]

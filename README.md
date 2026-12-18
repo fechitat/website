@@ -45,6 +45,19 @@ src/
 | `pnpm build`     | Build de producción a `./dist/`           |
 | `pnpm preview`   | Previsualiza el build localmente          |
 
+## Integración con FECHITAT Digital
+
+Las noticias, actividades y la estructura institucional (directiva, comités, comisiones) provienen de
+[FECHITAT Digital](../data) mediante contratos públicos autenticados entre servidores:
+
+- **Sin credenciales**: el sitio sigue funcionando con el proveedor anterior (Sanity) y las capacidades quedan deshabilitadas.
+- **Con credenciales** (`CORE_API_ORIGIN`, `CORE_WEBSITE_TOKEN`, `CORE_WEBSITE_SCOPES` en `.env`, ver `.env.example`):
+  - `/blog` y `/blog/<slug>` usan Editorial de Digital, con filtros por tipo, categoría, fecha y destacadas.
+  - `/eventos` muestra el calendario institucional y el historial; el detalle expone documentos públicos y el enlace oficial de inscripción.
+  - `/federacion` renderiza directiva, Comité de Ética y comisiones desde las designaciones vigentes autorizadas en Digital.
+  - La caché conserva la última respuesta válida 10 minutos y reintenta cada 15 s; si Digital cae, el sitio muestra la copia reciente o un aviso sin exponer errores técnicos.
+- Las credenciales viven sólo en el servidor (variables secretas); nunca en el cliente ni en el repositorio.
+
 ## Notas de migración
 
 - Contenido editable (posts, eventos, directivos, testimonios, estadísticas) aún

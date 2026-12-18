@@ -7,12 +7,12 @@ import BaseLayout from "../layouts/BaseLayout.astro";
 import { Image } from "astro:assets";
 import heroImg from "../assets/hero/hero.webp";
 import { img } from "../lib/imagenes";
-import { getMetricas, getProximoEventoDestacado, getClubEditorial } from "../lib/sanityQueries";
 import { getClubDirectory } from "../lib/club-directory";
 import { getLatestNews } from "../lib/editorial";
 import { getUpcomingActivities, usesDigitalActivities } from "../lib/activities";
 import ActivityCard from "../components/ActivityCard.astro";
 import NoticiaCard from "../components/NoticiaCard.astro";
+import metricasData from "../data/metricas.json" assert { type: "json" };
 import "leaflet/dist/leaflet.css";
 
 export const prerender = false;
@@ -22,10 +22,9 @@ const titulo = "FECHITAT — Federación Chilena de Taekwon-Do Tradicional";
 const descripcion =
   "Encuentra dojangs afiliados, eventos y formación de Taekwon-Do ITF en Chile. Entrena con FECHITAT desde tu ciudad.";
 
+const metricas = metricasData.home;
 const integratedCalendar = usesDigitalActivities();
-const [metricas, proximoEvento, noticias, upcoming, escuelas] = await Promise.all([
-  getMetricas().catch(() => []),
-  integratedCalendar ? null : getProximoEventoDestacado().catch(() => null),
+const [noticias, upcoming, escuelas] = await Promise.all([
   getLatestNews().catch((cause: unknown) => {
     console.error('No se pudieron cargar las noticias de portada.', cause instanceof Error ? cause.name : 'Error');
     return [];
@@ -35,10 +34,11 @@ const [metricas, proximoEvento, noticias, upcoming, escuelas] = await Promise.al
     return [];
   }) : [],
   getClubDirectory().catch((cause: unknown) => {
-    console.error('No se pudo consultar el directorio de Core en portada.', cause instanceof Error ? cause.name : 'Error');
+    console.error('No se pudo consultar el directorio de Digital en portada.', cause instanceof Error ? cause.name : 'Error');
     return null;
   }),
 ]);
+
 const editorial = await getClubEditorial((escuelas ?? []).map(({ id }) => id));
 const escuelasMapa = (escuelas ?? []).map((club) => {
   const entry = editorial.get(club.id);
@@ -112,7 +112,6 @@ Encuentra una escuela afiliada, conoce nuestras actividades y entrena junto a la
     </section>
   )}
 
-  <!-- Próximo evento del catálogo anterior -->
   {proximoEvento && (
     <section class="py-6 md:py-8 bg-white border-b border-line" id="eventos">
       <div class="max-w-7xl mx-auto px-5 sm:px-8 lg:px-12">

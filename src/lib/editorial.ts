@@ -91,6 +91,10 @@ export async function getLatestNews(): Promise<PublicBlogPost[]> {
   return (await pageOfPosts({ type: 'news' }, 3)).data.map((post) => presentation(post));
 }
 
+export async function getEditorialRelatedPosts(post: PublicBlogPost): Promise<PublicBlogPost[]> {
+  return getRelatedPosts(post);
+}
+
 export async function getRelatedPosts(post: PublicBlogPost): Promise<PublicBlogPost[]> {
   const category = post.categorias[0];
   const posts = usesDigitalEditorial()

@@ -4,16 +4,16 @@ import Stat from '../components/Stat.astro';
 import PageHero from '../components/PageHero.astro';
 import BeltBar from '../components/BeltBar.astro';
 import { img } from '../lib/imagenes';
-import { getFederationMetrics } from '../lib/sanityQueries';
+import metricasData from '../data/metricas.json' assert { type: 'json' };
 
-export const prerender = true;
-export const revalidate = 3600;
+export const prerender = false;
+Astro.response.headers.set('Cache-Control', 'no-store');
 
 const titulo = 'Para jóvenes competidores — FECHITAT';
 const descripcion =
   'Descubre cómo competir en Taekwon-Do ITF, avanzar de cinturón y llegar a la selección nacional con FECHITAT.';
 
-const metricasJovenes = await getFederationMetrics('jovenes');
+const metricasJovenes = metricasData.jovenes;
 const medallasMundiales = metricasJovenes.find((m) => m.key === 'worldMedals');
 const mejorLogro = metricasJovenes.find((m) => m.key === 'bestAchievement');
 

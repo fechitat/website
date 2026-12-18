@@ -2,16 +2,19 @@
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import Button from '../../components/ui/Button.astro';
 import PageHero from '../../components/PageHero.astro';
-import { getDocumentosOficiales } from '../../lib/sanityQueries';
+import { getPublicDocuments } from '../../lib/activities';
 
-export const prerender = true;
-export const revalidate = 3600;
+export const prerender = false;
+Astro.response.headers.set('Cache-Control', 'no-store');
 
 const titulo = 'Documentos oficiales — FECHITAT';
 const descripcion =
   'Consulta los protocolos, reglamentos, estatutos y demás documentos oficiales de FECHITAT.';
 
-const documentos = await getDocumentosOficiales();
+const documentos = await getPublicDocuments().catch((cause: unknown) => {
+  console.error('No se pudieron cargar los documentos oficiales.', cause instanceof Error ? cause.name : 'Error');
+  return null;
+});
 const formateadorFecha = new Intl.DateTimeFormat('es-CL', {dateStyle: 'long', timeZone: 'UTC'});
 const estadosDocumento: Record<string, string> = { vigente: 'Vigente', archivado: 'Archivado', reemplazado: 'Reemplazado', obsoleto: 'Obsoleto' };
 ---
@@ -25,7 +28,7 @@ const estadosDocumento: Record<string, string> = { vigente: 'Vigente', archivado
 
   <section class="py-6 md:py-10 bg-slate-50 min-h-screen">
     <div class="max-w-6xl mx-auto px-5 md:px-7">
-      {documentos.length > 0 ? (
+      {documentos !== null && documentos.length > 0 ? (
         <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
           {documentos.map((documento) => (
             <article
@@ -36,7 +39,7 @@ const estadosDocumento: Record<string, string> = { vigente: 'Vigente', archivado
             >
               <div>
                 <div class="flex flex-wrap items-start justify-between gap-3 mb-4">
-                  <h3 class="text-lg md:text-xl font-bold text-slate-900 leading-snug flex-1 min-w-40 m-0">{documento.titulo}</h3>
+                  <h3 class="text-lg md:text-xl font-bold text-slate-900 leading-snug flex-1 min-w-40 m-0">{documento.title}</h3>
                   {documento.estado !== 'vigente' ? (
                     <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-600 border border-slate-200">
                       <span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
@@ -65,36 +68,36 @@ const estadosDocumento: Record<string, string> = { vigente: 'Vigente', archivado
                       <dd class="mt-0.5 font-semibold text-slate-800">{documento.version}</dd>
                     </div>
                   )}
-                  {documento.fechaPublicacion && (
+                  {documento.validFrom && (
                     <div>
                       <dt class="font-mono uppercase tracking-wider text-slate-400">Publicado</dt>
                       <dd class="mt-0.5 text-slate-700">
-                        {formateadorFecha.format(new Date(documento.fechaPublicacion))}
+                        {formateadorFecha.format(new Date(documento.validFrom))}
                       </dd>
                     </div>
                   )}
-                  {documento.fechaVigencia && (
+                  {documento.validUntil && (
                     <div>
-                      <dt class="font-mono uppercase tracking-wider text-slate-400">Vigencia desde</dt>
+                      <dt class="font-mono uppercase tracking-wider text-slate-400">Vigencia hasta</dt>
                       <dd class="mt-0.5 text-slate-700">
-                        {formateadorFecha.format(new Date(documento.fechaVigencia))}
+                        {formateadorFecha.format(new Date(documento.validUntil))}
                       </dd>
                     </div>
                   )}
-                  {documento.comisionNombre && (
+                  {documento.issuer && (
                     <div>
-                      <dt class="font-mono uppercase tracking-wider text-slate-400">Responsable</dt>
-                      <dd class="mt-0.5 text-slate-700 font-medium">{documento.comisionNombre}</dd>
+                      <dt class="font-mono uppercase tracking-wider text-slate-400">Emisor</dt>
+                      <dd class="mt-0.5 text-slate-700 font-medium">{documento.issuer}</dd>
                     </div>
                   )}
                 </dl>
               </div>
 
               <!-- Acción de descarga -->
-              {documento.archivoUrl && (
+              {documento.url && (
                 <div class="border-t border-slate-100 mt-6 pt-4">
                   <a
-                    href={documento.archivoUrl}
+                    href={documento.url}
                     target="_blank"
                     rel="noopener noreferrer"
                     class="inline-flex min-h-12 items-center justify-center gap-3 w-full px-6 py-3 text-sm font-bold rounded-lg bg-slate-900 text-white hover:bg-itf-red transition-colors"
