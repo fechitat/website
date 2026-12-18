@@ -39,20 +39,16 @@ const [noticias, upcoming, escuelas] = await Promise.all([
   }),
 ]);
 
-const editorial = await getClubEditorial((escuelas ?? []).map(({ id }) => id));
-const escuelasMapa = (escuelas ?? []).map((club) => {
-  const entry = editorial.get(club.id);
-  return {
-    _id: club.id,
-    nombre: club.name,
-    slug: entry?.slug?.current ?? '',
-    ciudad: club.city ?? '',
-    region: club.region ?? '',
-    lat: entry?.ubicacion?.lat ?? null,
-    lng: entry?.ubicacion?.lng ?? null,
-    logoUrl: club.logoUrl ?? null,
-  };
-});
+const escuelasMapa = (escuelas ?? []).map((club) => ({
+  _id: club.id,
+  nombre: club.name,
+  slug: club.id,
+  ciudad: club.city ?? '',
+  region: club.region ?? '',
+  lat: null,
+  lng: null,
+  logoUrl: club.logoUrl ?? null,
+}));
 ---
 
 <BaseLayout title={titulo} description={descripcion}>
