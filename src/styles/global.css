@@ -1,4 +1,6 @@
 @import "tailwindcss";
+@import "@fechitat/ui/typography.css";
+@import "@fechitat/ui/styles.css";
 
 /* ---------- Tipografía institucional autoalojada ---------- */
 @font-face {
@@ -11,12 +13,14 @@
 }
 
 /* ---------- Tema personalizado ---------- */
+@theme inline {
+  --font-sans: var(--fui-font);
+  --font-kumbh: var(--fui-font);
+  --font-heading: var(--fui-font);
+  --font-body: var(--fui-font);
+}
+
 @theme {
-  /* Tipografía institucional exclusiva y fallbacks del sistema */
-  --font-sans: "Kumbh Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --font-kumbh: "Kumbh Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --font-heading: "Kumbh Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  --font-body: "Kumbh Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
 
   /* Colores institucionales oficiales ITF y FECHITAT */
@@ -72,6 +76,12 @@
   --breakpoint-md: 768px;
   --breakpoint-lg: 1024px;
   --breakpoint-xl: 1280px;
+}
+
+:where(.fui-button) {
+  --fui-sm: 2.75rem;
+  --fui-md: 2.75rem;
+  --fui-lg: 3rem;
 }
 
 /* ---------- Estilos base ---------- */

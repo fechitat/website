@@ -1,5 +1,5 @@
 ---
-// Card estándar con bordes tenues, esquinas redondeadas moderadas y sombras sobrias
+import { CARD_CLASS } from '@fechitat/ui';
 interface Props {
   as?: 'div' | 'article' | 'section' | 'a';
   href?: string;
@@ -15,7 +15,7 @@ const Element = isLink ? 'a' : Component;
 <Element
   href={href}
   class:list={[
-    'block bg-white border border-slate-200 rounded-xl overflow-hidden shadow-xs transition-all duration-200',
+    CARD_CLASS, 'block overflow-hidden transition-all duration-200',
     hoverable && 'hover:-translate-y-1 hover:shadow-md hover:border-slate-300',
     className,
   ]}

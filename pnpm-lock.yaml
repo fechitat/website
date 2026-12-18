@@ -14,6 +14,9 @@ importers:
       '@astrojs/vercel':
         specifier: ^11.0.5
         version: 11.0.22(@aws-sdk/credential-provider-web-identity@3.972.94)(astro@7.5.1(@types/node@26.6.12)(@typescript-eslint/types@8.75.0)(@vercel/functions@3.13.0(@aws-sdk/credential-provider-web-identity@3.972.94)(ws@8.23.1))(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))(react@19.3.1)(supports-color@10.2.2)(ws@8.23.1)
+      '@fechitat/ui':
+        specifier: file:vendor/fechitat-ui-0.1.0.tgz
+        version: file:vendor/fechitat-ui-0.1.0.tgz(react@19.3.1)
       '@tailwindcss/vite':
         specifier: ^4.3.3
         version: 4.3.5(vite@8.4.3(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
@@ -440,6 +443,15 @@ packages:
     engines: {node: '>=18'}
     cpu: [x64]
     os: [win32]
+
+  '@fechitat/ui@file:vendor/fechitat-ui-0.1.0.tgz':
+    resolution: {integrity: sha512-Y6xuQIncIeYsswTs53DgFdgLpvfO9xMd2th8x92ocng0faY7uaXxdeHOGATyKprEXsStIYqMb5sTgArXBN64Fw==, tarball: file:vendor/fechitat-ui-0.1.0.tgz}
+    version: 0.1.0
+    peerDependencies:
+      react: ^19.0.0
+    peerDependenciesMeta:
+      react:
+        optional: true
 
   '@img/colour@1.1.0':
     resolution: {integrity: sha512-Td76q7j57o/tLVdgS746cYARfSyxk8iEfRxewL9h4OMzYhbW4TAcppl0mT4eyqXddh6L/jwoM75mo7ixa/pCeQ==}
@@ -2570,6 +2582,10 @@ snapshots:
 
   '@esbuild/win32-x64@0.28.2':
     optional: true
+
+  '@fechitat/ui@file:vendor/fechitat-ui-0.1.0.tgz(react@19.3.1)':
+    optionalDependencies:
+      react: 19.3.1
 
   '@img/colour@1.1.0':
     optional: true
